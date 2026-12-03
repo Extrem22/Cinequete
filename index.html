@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Cinéquête : ta watchlist de films et des quêtes pour enrichir ta culture cinéma.">
+<meta name="theme-color" content="#8f1126">
+<title>Cinéquête</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://mbpkwoupfrejefhbktgy.supabase.co">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: complice, ludique, cinéphile — un carnet de quêtes, pas un tableau de bord
+   IDEA: le guichet d'un cinéma de quartier — bandeau velours rouge, tickets, médailles
+   PICTURE: l'appli elle-même : cartes de quêtes avec jauges et médailles, affiches générées
+   COLOUR and TYPE: velours #8f1126 dominant, ivoire/encre, accent or ticket #f2b632 ; Anton (marquise) + DM Sans
+   LAYOUT: bandeau niveau en haut, contenu en une colonne (grille dès 720px), barre d'onglets fixe en bas */
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f2ec,#120c0d);--ink:light-dark(#1b1416,#f4ece6);--mut:light-dark(#6f6061,#b9a9a7);
+--card:light-dark(#ffffff,#1f1618);--line:light-dark(#e7dcd3,#33262a);--vel:light-dark(#8f1126,#8a1328);
+--vel2:light-dark(#5e0a18,#4a0914);--gold:#f2b632;--ok:light-dark(#1d7a46,#4cc583);
+--b1:#b8733a;--b2:#9aa6b0;--b3:#e3ac22}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.01em;line-height:1.05;margin:0;text-wrap:balance}
+.top{background:radial-gradient(120% 140% at 100% 0,var(--vel) 0,var(--vel2) 100%);color:#fff5ee;padding:18px max(4vw,16px) 20px}
+.top .in{max-width:1100px;margin:auto;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+.ring{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--gold) calc(var(--p)*1%),rgba(255,255,255,.16) 0);position:relative}
+.ring::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--vel2)}
+.ring b{position:relative;font-family:Anton,sans-serif;font-size:28px;font-weight:400}
+.top h1{font-size:clamp(28px,6vw,40px)}
+.top p{margin:2px 0 0;font-size:14px;opacity:.85}
+.top .pts{color:var(--gold);font-weight:700}
+main{max-width:1100px;margin:auto;padding:18px max(4vw,16px)}
+.view{display:none}.view.on{display:block}
+.vh{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:4px 0 14px;flex-wrap:wrap}
+.vh h2{font-size:32px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:9px 15px;font-size:14px;font-weight:600;min-height:40px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sug{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--gold);border-radius:14px;padding:14px 16px;margin-bottom:16px;font-size:15px}
+.sug button{margin-top:8px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.qc{background:var(--card);border:1px solid var(--line);border-radius:16px;position:relative}
+.qc.fo{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.qo{background:none;border:0;padding:16px;padding-right:64px;text-align:left;display:grid;gap:8px;width:100%;border-radius:16px}
+.fol{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;color:var(--mut)}
+.fol.on{background:var(--gold);border-color:var(--gold);color:#1b1416}
+.fol svg{width:20px;height:20px}
+.fb{display:inline-flex;align-items:center;gap:6px}.fb svg{width:18px;height:18px;flex:none}
+.qc .ty{font-size:13px;color:var(--mut);font-weight:600}
+.qc h3{font-size:24px}
+.qc .sub{font-size:14px;color:var(--mut)}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--vel);border-radius:99px;transition:width .4s}
+.meta{display:flex;justify-content:space-between;align-items:center;font-size:14px;gap:8px}
+.meds{display:flex;gap:5px}
+.med{width:18px;height:18px;border-radius:50%;background:var(--line);box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.med.m1.on{background:var(--b1)}.med.m2.on{background:var(--b2)}.med.m3.on{background:var(--b3)}
+.row{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.pst{width:48px;height:68px;border-radius:6px;background:linear-gradient(160deg,hsl(var(--h) 48% 36%),hsl(calc(var(--h) + 50) 55% 13%));color:#fff;display:grid;place-items:end center;font-size:11px;font-weight:700;padding-bottom:5px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.ri b{display:block;font-weight:700;line-height:1.25}
+.ri span{font-size:13px;color:var(--mut)}
+.acts{display:flex;gap:6px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 11px;min-height:44px;font-size:14px;font-weight:600;white-space:nowrap}
+.btn.on.s{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.on.w{background:var(--gold);border-color:var(--gold);color:#1b1416}
+.btn.pri{background:var(--vel);border-color:var(--vel);color:#fff}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:9px 4px;font-weight:600;font-size:13px;min-height:42px}
+.seg button.on{background:var(--vel);color:#fff}
+input,select{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px;width:100%}
+.why{display:block;font-size:13px;color:var(--vel);font-weight:600;margin-top:3px}
+:root[data-theme=dark] .why{color:var(--gold)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .why{color:var(--gold)}}
+.lnk{background:none;border:0;padding:4px 0;font-size:13px;color:var(--mut);text-decoration:underline;min-height:32px}
+.add{display:grid;grid-template-columns:1fr 90px;gap:8px;margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}.add .note{grid-column:1/-1;margin:0}
+.add h3{grid-column:1/-1;font-size:20px}.add select,.add button{grid-column:1/-1}
+.empty{color:var(--mut);padding:24px 0;text-align:center}
+.swipe{max-width:420px;margin:auto;text-align:center}
+.big{width:min(62vw,230px);aspect-ratio:2/3;margin:6px auto 14px;border-radius:14px;display:grid;place-items:center;padding:18px;color:#fff;font-family:Anton,sans-serif;font-size:26px;line-height:1.1;background:linear-gradient(160deg,hsl(var(--h) 50% 38%),hsl(calc(var(--h) + 50) 55% 12%));box-shadow:0 14px 30px rgba(0,0,0,.3);animation:in .35s ease}
+@keyframes in{from{transform:translateY(12px) rotate(-2deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.big{animation:none}.bar i{transition:none}}
+.swipe .tq{font-size:14px;color:var(--mut);margin:4px 0 16px}
+.swb{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.swb .btn{min-height:52px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0 22px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.stat b{display:block;font-family:Anton,sans-serif;font-size:28px;font-weight:400}
+.stat span{font-size:13px;color:var(--mut)}
+.badges{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
+.badge{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.ladder{list-style:none;padding:0;margin:0 0 22px;display:grid;gap:6px}
+.ladder li{display:flex;justify-content:space-between;padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:14px}
+.ladder li.on{border-color:var(--gold);box-shadow:inset 4px 0 0 var(--gold)}
+.note{font-size:13px;color:var(--mut)}
+.ft{background:none;border:0;padding:0;text-align:left;font-weight:700;line-height:1.25;display:block;font-size:16px;min-height:0}
+.ft:hover,.pst:hover{text-decoration:underline}
+button.pst{border:0;cursor:pointer}
+.fhead{display:grid;grid-template-columns:96px 1fr;gap:16px;align-items:end}
+.fhead .pst{width:96px;height:140px;font-size:14px}
+.bio{font-size:16px;margin:16px 0 4px;max-width:70ch}
+.syn{font-size:17px;line-height:1.6;margin:8px 0 18px;max-width:70ch}
+.fsec{margin:14px 0}.fsec b{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.facts{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.qtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.qtag{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:5px 10px;font-size:12.5px;font-weight:600;min-height:32px;display:inline-flex;align-items:center;gap:6px}
+.qtag .med{width:12px;height:12px}
+.gsbox{position:sticky;top:0;background:var(--bg);padding:6px 0 10px;z-index:2}
+.gsh{font-size:13px;font-weight:700;color:var(--mut);margin:16px 0 4px}
+.miss{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:16px;margin-top:12px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 2px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav.tabs button{border:0;background:none;padding:8px 1px;font-size:12px;font-weight:700;color:var(--mut);border-radius:10px;min-height:52px;display:grid;justify-items:center;gap:3px}
+nav.tabs button.on{color:light-dark(var(--vel),var(--gold))}
+nav.tabs svg{width:22px;height:22px}
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:10;overflow-y:auto;display:none;padding-bottom:40px}
+.sheet.on{display:block}
+.sheet .top .in{grid-template-columns:1fr auto}
+.back{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:10px;padding:10px 14px;font-weight:700;min-height:44px}
+.tier{margin:18px 0 6px;display:flex;align-items:center;gap:10px}
+.tier h3{font-size:22px;flex:1}
+.tier .n{font-size:14px;color:var(--mut);font-weight:600}
+.bell{position:absolute;top:14px;right:max(4vw,16px);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center}
+.bell svg{width:22px;height:22px}
+.bell i{position:absolute;top:8px;right:9px;width:11px;height:11px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--vel2);display:none}
+.bell i.on{display:block}
+.top .in{padding-right:52px}
+.panel{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:30;padding:16px;overflow-y:auto}
+.panel.on{display:grid;place-items:start center}
+.pbox{background:var(--card);border-radius:18px;padding:20px;width:min(560px,100%);margin-top:4vh;display:grid;gap:12px}
+.pbox h2{font-size:28px}
+.pbox .x{justify-self:end}
+.news{border-top:1px solid var(--line);padding-top:12px}
+.news .d{font-size:13px;color:var(--mut);font-weight:600}
+.news h3{font-size:20px;margin:2px 0 6px}
+.news ul{margin:0;padding-left:20px}
+.news .new{display:inline-block;background:var(--gold);color:#1b1416;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:700;margin-left:6px;vertical-align:middle}
+label{font-size:14px;font-weight:600;display:grid;gap:6px}
+textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:16px;min-height:90px;width:100%;color:inherit}
+.propose{margin-top:18px;background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:16px;grid-column:1/-1}
+.obs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -20px}
+.obs::-webkit-scrollbar{display:none}
+.ob{flex:0 0 100%;min-width:0;scroll-snap-align:start;padding:0 20px;display:grid;gap:10px;align-content:start}
+.ob h2{font-size:30px}
+.ob p{margin:0;font-size:16px}
+.obv{height:150px;border-radius:14px;background:radial-gradient(120% 140% at 100% 0,var(--vel) 0,var(--vel2) 100%);display:grid;place-items:center;color:#fff;padding:14px;gap:8px}
+.obv .big3{display:flex;gap:10px;align-items:center}
+.obv .med{width:34px;height:34px}
+.obv .chipx{background:rgba(255,255,255,.16);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:700}
+.obv .row3{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.obnav{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}
+.dots{display:flex;gap:7px;justify-content:center}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--vel);width:22px;border-radius:99px}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px;margin-bottom:12px}
+.sw{display:flex;align-items:center;gap:10px;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:8px 10px;min-height:52px;font-weight:600;font-size:14px;text-align:left}
+.sw.on{border-color:var(--ink)}
+.sw i{width:30px;height:30px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
+.sw.on::after{content:"✓";margin-left:auto}
+.pchips{display:flex;flex-wrap:wrap;gap:8px}
+.pchip{border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;font-weight:600;font-size:14px;min-height:44px;text-align:left}
+.pchip.on{border-color:var(--vel);background:var(--vel);color:#fff}
+.pchip small{display:block;font-weight:400;font-size:12.5px;opacity:.8}
+.pfq{display:grid;gap:10px}
+.pfq h2{font-size:26px}
+.pfres{display:grid;gap:8px}
+.pfres label{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-weight:400}
+.pfres input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--vel)}
+.pfres b{display:block}
+.auth{position:fixed;inset:0;z-index:40;background:radial-gradient(120% 120% at 100% 0,var(--vel) 0,var(--vel2) 100%);display:none;place-items:center;padding:16px;overflow-y:auto}
+.auth.on{display:grid}
+.abox{background:var(--card);border-radius:18px;padding:22px;width:min(420px,100%);display:grid;gap:12px}
+.abox h1{font-size:40px;color:var(--vel)}
+.abox .lnk{justify-self:start}
+.amsg{font-size:14px;min-height:1.2em;margin:0}
+.amsg.err{color:#c0392b}
+.acct{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 22px;display:grid;gap:8px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-size:14px;font-weight:600;display:none;gap:12px;align-items:center;z-index:20;width:max-content;max-width:calc(100vw - 32px);box-shadow:0 10px 24px rgba(0,0,0,.3)}
+.toast.on{display:flex}
+.toast button{background:none;border:0;color:var(--gold);font-weight:700;min-height:36px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;z-index:30;padding:16px}
+.modal.on{display:grid}
+.modal div{background:var(--card);border-radius:16px;padding:20px;max-width:360px;display:grid;gap:12px}
+@media(max-width:420px){.row{grid-template-columns:42px 1fr}.pst{width:42px;height:60px}.acts{grid-column:2}}
+</style>
+</head>
+<body>
+<header class="top" style="position:relative"><button type="button" class="bell" id="bell" data-act="news" aria-label="Nouveautés"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><i id="bdot"></i></button><div class="in">
+  <div class="ring" id="ring" style="--p:0"><b id="lvl">1</b></div>
+  <div><h1>Cinéquête</h1><p><span id="ltitle">Spectateur</span> · <span class="pts" id="pts">0 pts</span> · <span id="next"></span></p></div>
+</div></header>
+
+<main>
+  <section class="view" id="v-quetes">
+    <div class="vh"><h2>Quêtes</h2></div>
+    <div class="seg" id="qseg"></div>
+    <div class="chips" id="filters"></div>
+    <div id="sug"></div>
+    <div class="grid" id="qgrid"></div>
+  </section>
+
+  <section class="view" id="v-chercher">
+    <div class="vh"><h2>Chercher</h2></div>
+    <div class="gsbox"><input id="gs" type="search" placeholder="Un film que tu viens de voir, une quête…" autocomplete="off" enterkeyhint="search"></div>
+    <div id="gres"></div>
+  </section>
+
+  <section class="view" id="v-liste">
+    <div class="vh"><h2>Ma liste</h2></div>
+    <div class="seg" id="seg"></div>
+    <input id="q" type="search" placeholder="Filtrer ma liste…" autocomplete="off">
+    <div id="lst"></div>
+    <form class="add" id="addf">
+      <h3>Ajouter un film hors catalogue</h3>
+      <p class="note">Il apparaîtra dans ta liste et tes films vus, sans rapporter de points ni compter pour une quête. Les films les plus ajoutés nous aident à choisir les prochaines quêtes.</p>
+      <input id="at" placeholder="Titre" required>
+      <input id="ay" placeholder="Année" inputmode="numeric" maxlength="4">
+      <button class="btn pri" type="submit">Ajouter à « À voir »</button>
+    </form>
+  </section>
+
+  <section class="view" id="v-decouvrir">
+    <div class="vh"><h2>Tri rapide</h2><span class="note" id="left"></span></div>
+    <div id="sw"></div>
+  </section>
+
+  <section class="view" id="v-profil">
+    <div class="vh"><h2>Profil</h2></div>
+    <div class="stats" id="stats"></div>
+    <div class="acct" id="acct"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px"><button type="button" class="btn pri" data-act="onboard">Comment ça marche ?</button><button type="button" class="btn" data-act="pfopen">Mon profil cinéphile</button></div>
+    <h3 style="font-size:22px;margin-bottom:10px">Apparence</h3>
+    <div class="swatches" id="swatches"></div>
+    <div class="seg" id="modeseg" style="max-width:420px"></div>
+    <h3 style="font-size:22px;margin:22px 0 10px">Médailles</h3>
+    <div class="badges" id="badges"></div>
+    <h3 style="font-size:22px;margin:22px 0 10px">Titres</h3>
+    <ul class="ladder" id="ladder"></ul>
+    <p class="note">Points par film selon sa notoriété : populaire 5, connu 10, peu connu 20, rare 35, introuvable 60. Bonus de médaille : Bronze +25 %, Argent +50 %, Or +100 % des points des films du palier. Les niveaux sont illimités.</p>
+    <div id="rankbox" hidden style="margin-bottom:22px"><h3 style="font-size:22px;margin:0 0 6px">Films les plus ajoutés hors catalogue</h3><p class="note" style="margin:0 0 10px">Visible seulement par les administrateurs. Nombre d'utilisateurs ayant ajouté chaque film à leur liste.</p><div id="rankl"></div><button type="button" class="btn" data-act="rank">Actualiser</button></div>
+    <p class="note" id="sync">Sauvegarde : connexion…</p>
+    <button class="btn" data-act="reset" type="button">Tout réinitialiser</button>
+  </section>
+</main>
+
+<div class="sheet" id="sheet"></div>
+<div class="sheet" id="fsheet" style="z-index:12"></div>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="quetes" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>Quêtes</button>
+  <button data-tab="chercher" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Chercher</button>
+  <button data-tab="liste" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Ma liste</button>
+  <button data-tab="decouvrir" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M2 7v10M22 7v10"/></svg>Tri rapide</button>
+  <button data-tab="profil" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profil</button>
+</nav>
+
+<div class="auth" id="auth" role="dialog" aria-modal="true" aria-labelledby="atitle"><form class="abox" id="aform">
+<h1 id="atitle">Cinéquête</h1>
+<p class="note" style="margin:0" id="asub">Ta watchlist de films et des quêtes pour enrichir ta culture cinéma.</p>
+<div class="seg" id="aseg"><button type="button" class="on" data-amode="in">Connexion</button><button type="button" data-amode="up">Créer un compte</button></div>
+<label>E-mail<input id="aemail" type="email" autocomplete="email" required></label>
+<label id="apwl">Mot de passe<input id="apw" type="password" autocomplete="current-password" minlength="8" required></label>
+<button class="btn pri" type="submit" id="ago">Se connecter</button>
+<p class="amsg" id="amsg" role="status"></p>
+<button type="button" class="lnk" id="aforgot">Mot de passe oublié ?</button>
+<button type="button" class="lnk" id="aguest">Essayer sans compte (progression gardée sur cet appareil)</button>
+<a class="note" href="confidentialite.html" target="_blank" rel="noopener">Confidentialité et données personnelles</a>
+</form></div>
+<div class="toast" id="toast"><span id="tmsg"></span><button id="tundo" type="button">Annuler</button></div>
+<div class="panel" id="obp" role="dialog" aria-modal="true" aria-label="Comment fonctionne Cinéquête"><div class="pbox" style="overflow:hidden">
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="note" id="obn">1 / 6</span><button type="button" class="btn" data-act="obclose">Passer</button></div>
+<div class="obs" id="obs">
+<section class="ob"><div class="obv"><div style="font-family:Anton,sans-serif;font-size:40px">Cinéquête</div><div class="row3"><span class="chipx">Ta liste de films</span><span class="chipx">Des quêtes</span><span class="chipx">Des points</span></div></div><h2>Bienvenue !</h2><p>Cinéquête, c'est à la fois ta liste de films à voir et un jeu pour enrichir ta culture cinéma. Chaque film que tu regardes te fait progresser dans des quêtes, te rapporte des points et te fait monter de niveau.</p></section>
+<section class="ob"><div class="obv"><div class="row3"><span class="chipx">Réalisateurs</span><span class="chipx">Acteurs</span><span class="chipx">Studios</span><span class="chipx">Sagas</span></div><div style="font-size:30px;color:var(--gold)">★</div></div><h2>Les quêtes</h2><p>Une quête, c'est une liste de films autour d'un même thème : toute l'œuvre d'un réalisateur, les grands rôles d'un acteur, le catalogue d'un studio, une saga… Appuie sur l'étoile ★ pour suivre une quête : elle apparaîtra dans « Mes quêtes ».</p></section>
+<section class="ob"><div class="obv"><div class="big3"><i class="med m1 on"></i><i class="med m2 on"></i><i class="med m3 on"></i></div><div class="row3"><span class="chipx">Essentiels</span><span class="chipx">Œuvre complète</span><span class="chipx">Les raretés</span></div></div><h2>Paliers et médailles</h2><p>Chaque quête se complète en paliers : Bronze pour les films essentiels, Argent pour aller plus loin, Or pour les complétistes (courts métrages, seconds rôles…). Bonne nouvelle : un même film peut faire avancer plusieurs quêtes à la fois.</p></section>
+<section class="ob"><div class="obv"><div class="big3"><div class="ring" style="--p:70;width:64px;height:64px"><b style="font-size:24px">5</b></div><div style="text-align:left"><b style="font-size:18px">Cinéphile</b><br><span style="color:var(--gold);font-weight:700">+60 pts</span></div></div></div><h2>Points et niveaux</h2><p>Plus un film est rare, plus il rapporte : 5 points pour un grand succès populaire, jusqu'à 60 pour une perle introuvable. Chaque médaille ajoute un bonus proportionnel aux films du palier. Les niveaux sont illimités : de « Spectateur » à « Légende du 7e art », et au-delà.</p></section>
+<section class="ob"><div class="obv"><div class="row3"><span class="chipx">À voir</span><span class="chipx">✓ Vu</span><span class="chipx">Chercher</span><span class="chipx">Tri rapide</span></div><div style="font-size:14px;opacity:.85">Touche un titre pour ouvrir sa fiche</div></div><h2>Ta liste et la recherche</h2><p>Marque les films « À voir » ou « Vu ». L'onglet Chercher te dit si un film est au catalogue et quelles quêtes il fait avancer. Touche un titre pour lire son synopsis. Le tri rapide te permet de cocher en quelques minutes tout ce que tu as déjà vu.</p></section>
+<section class="ob"><div class="obv"><div class="row3"><span class="chipx">Film hors catalogue</span><span class="chipx">Proposer une quête</span><span class="chipx">Nouveautés</span></div></div><h2>Construisons-le ensemble</h2><p>Un film manque ? Ajoute-le quand même à ta liste : il ne rapporte pas de points, mais les films les plus ajoutés guideront les prochaines quêtes. Tu peux aussi proposer une quête, et la cloche en haut de l'écran t'annonce chaque nouveauté.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn pri" data-act="obgo" data-id="decouvrir">Commencer le tri rapide</button><button type="button" class="btn" data-act="obgo" data-id="quetes">Explorer les quêtes</button></div></section>
+</div>
+<div class="obnav"><button type="button" class="btn" id="obprev" aria-label="Précédent">←</button><div class="dots" id="obdots"></div><button type="button" class="btn pri" id="obnext">Suivant →</button></div>
+</div></div>
+<div class="panel" id="pfp" role="dialog" aria-modal="true" aria-labelledby="pft"><div class="pbox">
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="note" id="pfn">Étape 1 / 4</span><button type="button" class="btn" data-act="pfskip">Plus tard</button></div>
+<div id="pfbody" class="pfq"></div>
+<div class="obnav"><button type="button" class="btn" id="pfprev">←</button><span></span><button type="button" class="btn pri" id="pfnext">Suivant →</button></div>
+</div></div>
+<div class="panel" id="newsp" role="dialog" aria-modal="true" aria-labelledby="nt"><div class="pbox"><button type="button" class="btn x" data-act="pclose">Fermer</button><h2 id="nt">Nouveautés</h2><div id="newsl"></div></div></div>
+<div class="panel" id="propp" role="dialog" aria-modal="true" aria-labelledby="ptt"><form class="pbox" id="propf"><button type="button" class="btn x" data-act="pclose">Fermer</button><h2 id="ptt">Proposer une quête</h2><p class="note" style="margin:0">Un réalisateur, un acteur, un studio, une saga ou un thème te manque ? Dis-le : les propositions aident à choisir les prochaines mises à jour.</p>
+<label>Type de quête<select id="pty"><option>Réalisateur ou réalisatrice</option><option>Acteur ou actrice</option><option>Studio</option><option>Saga</option><option>Mouvement ou thème</option><option>Autre</option></select></label>
+<label>Nom<input id="pna" required maxlength="80" placeholder="Ex. : Satyajit Ray, Studio Ghibli, Néoréalisme…"></label>
+<label>Un mot de plus (facultatif)<textarea id="pco" maxlength="500" placeholder="Pourquoi cette quête, quels films en priorité…"></textarea></label>
+<button class="btn pri" type="submit">Envoyer la proposition</button><p class="note" id="pmsg" style="margin:0"></p></form></div>
+<div class="modal" id="delm"><div><b>Supprimer ton compte ?</b><span class="note">Ton compte, ta progression, tes propositions et tes films ajoutés seront définitivement effacés.</span><button class="btn pri" data-act="delyes" type="button">Oui, supprimer définitivement</button><button class="btn" data-act="delno" type="button">Annuler</button></div></div>
+<div class="modal" id="modal"><div><b>Tout réinitialiser ?</b><span class="note">Ta liste, tes films vus et tes points seront effacés.</span><button class="btn pri" data-act="reset-yes" type="button">Oui, tout effacer</button><button class="btn" data-act="reset-no" type="button">Annuler</button></div></div>
+
+<script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script><script src="bios.js"></script><script src="syn1.js"></script><script src="syn2.js"></script><script src="syn3.js"></script><script src="syn4.js"></script><script src="syn5.js"></script>
+<script>
+{
+// ---------- Catalogue : id: [titre, année, rareté 1-5, type (c court, d doc, t téléfilm)] ----------
+const F={
+following:["Following",1998,4],memento:["Memento",2000,2],insomnia:["Insomnia",2002,3],batbeg:["Batman Begins",2005,1],prestige:["Le Prestige",2006,2],darkk:["The Dark Knight",2008,1],inception:["Inception",2010,1],dkr:["The Dark Knight Rises",2012,1],interstellar:["Interstellar",2014,1],dunkirk:["Dunkerque",2017,2],tenet:["Tenet",2020,2],oppen:["Oppenheimer",2023,1],odyssee:["L'Odyssée",2026,2],doodlebug:["Doodlebug",1997,5,"c"],
+fearD:["Fear and Desire",1953,5],killersK:["Le Baiser du tueur",1955,4],razzia:["L'Ultime Razzia",1956,3],sentiers:["Les Sentiers de la gloire",1957,2],spartacus:["Spartacus",1960,2],lolita:["Lolita",1962,3],folamour:["Docteur Folamour",1964,2],o2001:["2001 : l'Odyssée de l'espace",1968,1],orange:["Orange mécanique",1971,1],barry:["Barry Lyndon",1975,2],shining:["Shining",1980,1],fmj:["Full Metal Jacket",1987,1],ews:["Eyes Wide Shut",1999,2],dayfight:["Day of the Fight",1951,5,"c"],padre:["Flying Padre",1951,5,"c"],seafarers:["The Seafarers",1953,5,"c"],
+cagliostro:["Le Château de Cagliostro",1979,3],nausicaa:["Nausicaä de la vallée du vent",1984,2],laputa:["Le Château dans le ciel",1986,2],totoro:["Mon voisin Totoro",1988,1],kiki:["Kiki la petite sorcière",1989,2],porco:["Porco Rosso",1992,2],mononoke:["Princesse Mononoké",1997,1],chihiro:["Le Voyage de Chihiro",2001,1],chateauamb:["Le Château ambulant",2004,1],ponyo:["Ponyo sur la falaise",2008,2],ventleve:["Le vent se lève",2013,2],heron:["Le Garçon et le Héron",2023,2],onyourmark:["On Your Mark",1995,5,"c"],meichat:["Mei et le Chatbus",2002,5,"c"],boro:["Boro la chenille",2018,5,"c"],
+aout32:["Un 32 août sur terre",1998,5],maelstrom:["Maelström",2000,4],polytech:["Polytechnique",2009,4],incendies:["Incendies",2010,3],prisoners:["Prisoners",2013,2],enemy:["Enemy",2013,3],sicario:["Sicario",2015,2],arrival:["Premier Contact",2016,1],br2049:["Blade Runner 2049",2017,1],dune21:["Dune",2021,1],dune24:["Dune : Deuxième partie",2024,1],nextfloor:["Next Floor",2008,5,"c"],
+resdogs:["Reservoir Dogs",1992,1],pulp:["Pulp Fiction",1994,1],jackie:["Jackie Brown",1997,2],kb1:["Kill Bill : Volume 1",2003,1],kb2:["Kill Bill : Volume 2",2004,1],deathproof:["Boulevard de la mort",2007,3],basterds:["Inglourious Basterds",2009,1],django:["Django Unchained",2012,1],hateful:["Les Huit Salopards",2015,2],ouatih:["Once Upon a Time… in Hollywood",2019,1],fourrooms:["Groom Service (segment)",1995,4,"s"],mbfb:["My Best Friend's Birthday",1987,5],
+pointe:["La Pointe Courte",1955,4],cleo:["Cléo de 5 à 7",1962,3],bonheur:["Le Bonheur",1965,4],creatures:["Les Créatures",1966,5],lionslove:["Lions Love",1969,5],daguerre:["Daguerréotypes",1975,5,"d"],unechante:["L'une chante, l'autre pas",1977,4],documenteur:["Documenteur",1981,5],sanstoit:["Sans toit ni loi",1985,3],janeb:["Jane B. par Agnès V.",1988,5,"d"],kungfu:["Kung-Fu Master",1988,5],jacquot:["Jacquot de Nantes",1991,4],centune:["Les Cent et Une Nuits",1995,5],glaneurs:["Les Glaneurs et la Glaneuse",2000,4,"d"],plages:["Les Plages d'Agnès",2008,4,"d"],visages:["Visages Villages",2017,3,"d"],vardaagnes:["Varda par Agnès",2019,4,"d"],osaisons:["Ô saisons, ô châteaux",1958,5,"c"],mouffe:["L'Opéra-Mouffe",1958,5,"c"],cotecote:["Du côté de la côte",1958,5,"c"],cubains:["Salut les Cubains",1963,5,"c"],yanco:["Oncle Yanco",1967,5,"c"],panthers:["Black Panthers",1968,5,"c"],ulysse:["Ulysse",1982,5,"c"],
+cmbyn:["Call Me by Your Name",2017,2],wonka:["Wonka",2023,1],march:["Les Filles du Docteur March",2019,2],inconnu:["Un parfait inconnu",2024,2],beautiful:["Beautiful Boy",2018,3],leroi:["Le Roi",2019,3],pluieny:["Un jour de pluie à New York",2019,3],bones:["Bones and All",2022,3],marty:["Marty Supreme",2025,2],hotsummer:["Hot Summer Nights",2017,4],missstevens:["Miss Stevens",2016,5],ladybird:["Lady Bird",2017,2],hostiles:["Hostiles",2017,3],menwomen:["Men, Women & Children",2014,4],dispatch:["The French Dispatch",2021,2],dontlook:["Don't Look Up",2021,1],
+lucioles:["Le Tombeau des lucioles",1988,2],goutte:["Souvenirs goutte à goutte",1991,4],ocean:["Je peux entendre l'océan",1993,5,"t"],pompoko:["Pompoko",1994,3],oreille:["Si tu tends l'oreille",1995,4],yamada:["Mes voisins les Yamada",1999,4],chats:["Le Royaume des chats",2002,3],terremer:["Les Contes de Terremer",2006,3],arrietty:["Arrietty, le petit monde des chapardeurs",2010,2],coquelicots:["La Colline aux coquelicots",2011,3],kaguya:["Le Conte de la princesse Kaguya",2013,3],marnie:["Souvenirs de Marnie",2014,3],tortue:["La Tortue rouge",2016,4],aya:["Aya et la sorcière",2020,4],
+toy1:["Toy Story",1995,1],bugs:["1001 pattes",1998,1],toy2:["Toy Story 2",1999,1],monstres:["Monstres & Cie",2001,1],nemo:["Le Monde de Nemo",2003,1],indes:["Les Indestructibles",2004,1],cars:["Cars",2006,1],ratatouille:["Ratatouille",2007,1],walle:["WALL-E",2008,1],up:["Là-haut",2009,1],toy3:["Toy Story 3",2010,1],cars2:["Cars 2",2011,1],rebelle:["Rebelle",2012,1],monstresU:["Monstres Academy",2013,1],viceversa:["Vice-versa",2015,1],arlo:["Le Voyage d'Arlo",2015,2],dory:["Le Monde de Dory",2016,1],cars3:["Cars 3",2017,1],coco:["Coco",2017,1],indes2:["Les Indestructibles 2",2018,1],toy4:["Toy Story 4",2019,1],enavant:["En avant",2020,2],soul:["Soul",2020,1],luca:["Luca",2021,1],alerte:["Alerte rouge",2022,2],buzz:["Buzz l'Éclair",2022,2],elementaire:["Élémentaire",2023,1],viceversa2:["Vice-versa 2",2024,1],elio:["Elio",2025,2],luxo:["Luxo Jr.",1986,3,"c"],geri:["Le Joueur d'échecs",1997,3,"c"],laluna:["La Luna",2011,3,"c"],bao:["Bao",2018,3,"c"],
+sda1:["La Communauté de l'anneau",2001,1],sda2:["Les Deux Tours",2002,1],sda3:["Le Retour du roi",2003,1],hob1:["Le Hobbit : Un voyage inattendu",2012,1],hob2:["Le Hobbit : La Désolation de Smaug",2013,1],hob3:["Le Hobbit : La Bataille des Cinq Armées",2014,1],
+hp1:["Harry Potter à l'école des sorciers",2001,1],hp2:["Harry Potter et la Chambre des secrets",2002,1],hp3:["Harry Potter et le Prisonnier d'Azkaban",2004,1],hp4:["Harry Potter et la Coupe de feu",2005,1],hp5:["Harry Potter et l'Ordre du phénix",2007,1],hp6:["Harry Potter et le Prince de sang-mêlé",2009,1],hp7:["Harry Potter et les Reliques de la Mort, partie 1",2010,1],hp8:["Harry Potter et les Reliques de la Mort, partie 2",2011,1],
+parrain1:["Le Parrain",1972,1],parrain2:["Le Parrain, 2e partie",1974,1],parrain3:["Le Parrain, 3e partie",1990,2],dune84:["Dune",1984,2],
+evades:["Les Évadés",1994,1],agneaux:["Le Silence des agneaux",1991,1],fight:["Fight Club",1999,1],orgueil:["Orgueil et Préjugés",2005,2],gone:["Gone Girl",2014,1],nomrose:["Le Nom de la rose",1986,2],germinal:["Germinal",1993,3],liaisons:["Les Liaisons dangereuses",1988,3],montecristo:["Le Comte de Monte-Cristo",2024,2],dartagnan:["Les Trois Mousquetaires : D'Artagnan",2023,2],
+coups400:["Les Quatre Cents Coups",1959,2],souffle:["À bout de souffle",1960,2],jules:["Jules et Jim",1962,3],mepris:["Le Mépris",1963,2],hiroshima:["Hiroshima mon amour",1959,3],beauserge:["Le Beau Serge",1958,4],cousins:["Les Cousins",1959,4],pianiste:["Tirez sur le pianiste",1960,4],parisnous:["Paris nous appartient",1961,5],bande:["Bande à part",1964,3],pierrot:["Pierrot le Fou",1965,2],femme:["Une femme est une femme",1961,4],maud:["Ma nuit chez Maud",1969,3],lion:["Le Signe du Lion",1962,5],lola:["Lola",1961,4],
+// Spielberg
+duel:["Duel",1971,3,"t"],sugarland:["Sugarland Express",1974,4],jaws:["Les Dents de la mer",1975,1],rencontres:["Rencontres du troisième type",1977,1],s1941:["1941",1979,3],arche:["Les Aventuriers de l'arche perdue",1981,1],et:["E.T. l'extra-terrestre",1982,1],temple:["Indiana Jones et le Temple maudit",1984,1],pourpre:["La Couleur pourpre",1985,2],empiresoleil:["L'Empire du soleil",1987,2],croisade:["Indiana Jones et la Dernière Croisade",1989,1],always:["Always",1989,4],hook:["Hook",1991,2],jurassic:["Jurassic Park",1993,1],schindler:["La Liste de Schindler",1993,1],mondeperdu:["Le Monde perdu : Jurassic Park",1997,1],amistad:["Amistad",1997,3],ryan:["Il faut sauver le soldat Ryan",1998,1],ai:["A.I. Intelligence artificielle",2001,2],minority:["Minority Report",2002,1],arretemoi:["Arrête-moi si tu peux",2002,1],terminal:["Le Terminal",2004,1],guerremondes:["La Guerre des mondes",2005,1],munich:["Munich",2005,2],crane:["Indiana Jones et le Royaume du crâne de cristal",2008,1],tintin:["Les Aventures de Tintin : Le Secret de la Licorne",2011,2],cheval:["Cheval de guerre",2011,2],lincoln:["Lincoln",2012,2],pontespions:["Le Pont des espions",2015,2],bgg:["Le BGG : Le Bon Gros Géant",2016,2],pentagon:["Pentagon Papers",2017,2],readyp:["Ready Player One",2018,1],wss:["West Side Story",2021,2],fabelmans:["The Fabelmans",2022,2],
+// Scorsese
+whosknocking:["Who's That Knocking at My Door",1967,5],bertha:["Bertha Boxcar",1972,4],meanstreets:["Mean Streets",1973,2],alice:["Alice n'est plus ici",1974,3],taxi:["Taxi Driver",1976,1],nyny:["New York, New York",1977,3],lastwaltz:["The Last Waltz",1978,3,"d"],ragingbull:["Raging Bull",1980,1],pantins:["La Valse des pantins",1982,3],afterhours:["After Hours",1985,2],couleurargent:["La Couleur de l'argent",1986,2],tentation:["La Dernière Tentation du Christ",1988,3],affranchis:["Les Affranchis",1990,1],nerfs:["Les Nerfs à vif",1991,2],innocence:["Le Temps de l'innocence",1993,3],casino:["Casino",1995,1],kundun:["Kundun",1997,4],tombeau:["À tombeau ouvert",1999,3],gangsny:["Gangs of New York",2002,1],aviator:["Aviator",2004,1],infiltres:["Les Infiltrés",2006,1],shutter:["Shutter Island",2010,1],hugo:["Hugo Cabret",2011,2],loupws:["Le Loup de Wall Street",2013,1],silence:["Silence",2016,3],irishman:["The Irishman",2019,2],flowermoon:["Killers of the Flower Moon",2023,2],
+// Coppola
+dementia:["Dementia 13",1963,5],bigboy:["Big Boy",1966,5],finian:["La Vallée du bonheur",1968,5],genspluie:["Les Gens de la pluie",1969,5],conversation:["Conversation secrète",1974,2],apocalypse:["Apocalypse Now",1979,1],coupcoeur:["Coup de cœur",1982,4],outsiders:["Outsiders",1983,2],rusty:["Rusty James",1983,3],cottonclub:["Cotton Club",1984,3],peggysue:["Peggy Sue s'est mariée",1986,3],jardinspierre:["Jardins de pierre",1987,5],tucker:["Tucker",1988,4],dracula:["Dracula",1992,1],jack:["Jack",1996,3],idealiste:["L'Idéaliste",1997,3],sansage:["L'Homme sans âge",2007,5],tetro:["Tetro",2009,5],twixt:["Twixt",2011,5],megalopolis:["Megalopolis",2024,3],
+// Coen
+sangpoursang:["Sang pour sang",1984,3],arizona:["Arizona Junior",1987,2],millers:["Miller's Crossing",1990,3],bartonfink:["Barton Fink",1991,3],grandsaut:["Le Grand Saut",1994,3],fargo:["Fargo",1996,1],lebowski:["The Big Lebowski",1998,1],obrother:["O'Brother",2000,2],barber:["The Barber",2001,3],cruaute:["Intolérable Cruauté",2003,3],ladykillers:["Ladykillers",2004,3],nocountry:["No Country for Old Men",2007,1],burnafter:["Burn After Reading",2008,2],seriousman:["A Serious Man",2009,3],truegrit:["True Grit",2010,2],llewyn:["Inside Llewyn Davis",2013,2],avecesar:["Ave, César !",2016,2],buster:["La Ballade de Buster Scruggs",2018,2],
+// Fincher
+alien3:["Alien 3",1992,2],seven:["Seven",1995,1],thegame:["The Game",1997,2],panicroom:["Panic Room",2002,2],zodiac:["Zodiac",2007,2],button:["L'Étrange Histoire de Benjamin Button",2008,1],socialnet:["The Social Network",2010,1],millenium:["Millénium : Les hommes qui n'aimaient pas les femmes",2011,2],mank:["Mank",2020,3],killer:["The Killer",2023,2],
+// Wes Anderson
+bottlerocket:["Bottle Rocket",1996,4],rushmore:["Rushmore",1998,3],tenenbaum:["La Famille Tenenbaum",2001,2],vieaqua:["La Vie aquatique",2004,2],darjeeling:["À bord du Darjeeling Limited",2007,2],mrfox:["Fantastic Mr. Fox",2009,2],moonrise:["Moonrise Kingdom",2012,2],budapest:["The Grand Budapest Hotel",2014,1],ilechiens:["L'Île aux chiens",2018,2],asteroid:["Asteroid City",2023,2],phoenician:["The Phoenician Scheme",2025,3],henrysugar:["La Merveilleuse Histoire de Henry Sugar",2023,3,"c"],chevalier:["Hôtel Chevalier",2007,4,"c"],
+// Billy Wilder
+mauvaisegraine:["Mauvaise Graine",1934,5],uniformes:["Uniformes et jupons courts",1942,5],cinqsecrets:["Les Cinq Secrets du désert",1943,5],assurance:["Assurance sur la mort",1944,2],poison:["Le Poison",1945,3],emperor:["La Valse de l'empereur",1948,5],scandaleuse:["La Scandaleuse de Berlin",1948,4],sunset:["Boulevard du crépuscule",1950,2],gouffre:["Le Gouffre aux chimères",1951,3],stalag:["Stalag 17",1953,3],sabrina:["Sabrina",1954,2],septans:["Sept ans de réflexion",1955,2],lindbergh:["L'Odyssée de Charles Lindbergh",1957,4],ariane:["Ariane",1957,3],temoin:["Témoin à charge",1957,2],chaud:["Certains l'aiment chaud",1959,1],garconniere:["La Garçonnière",1960,2],undeuxtrois:["Un, deux, trois",1961,3],irma:["Irma la Douce",1963,3],embrasse:["Embrasse-moi, idiot",1964,4],grandecombine:["La Grande Combine",1966,4],holmes:["La Vie privée de Sherlock Holmes",1970,4],avanti:["Avanti!",1972,4],premiere:["Spéciale Première",1974,4],fedora:["Fedora",1978,5],buddy:["Buddy Buddy",1981,5],
+// David Lynch
+eraserhead:["Eraserhead",1977,3],elephant:["Elephant Man",1980,2],bluevelvet:["Blue Velvet",1986,2],sailor:["Sailor et Lula",1990,3],twinpeaks:["Twin Peaks : Fire Walk with Me",1992,3],losthighway:["Lost Highway",1997,3],histoirevraie:["Une histoire vraie",1999,3],mulholland:["Mulholland Drive",2001,2],inland:["Inland Empire",2006,4],
+// Hitchcock
+lodger:["The Lodger",1927,4],chantage:["Chantage",1929,4],hqesttrop34:["L'Homme qui en savait trop",1934,4],marches39:["Les 39 Marches",1935,3],quatreespion:["Quatre de l'espionnage",1936,5],agentsecret:["Agent secret",1936,4],jeuneinno:["Jeune et Innocent",1937,5],femmedisp:["Une femme disparaît",1938,3],jamaique:["La Taverne de la Jamaïque",1939,4],rebecca:["Rebecca",1940,2],correspondant:["Correspondant 17",1940,4],mmesmith:["Joies matrimoniales",1941,5],soupcons:["Soupçons",1941,3],cinquieme:["Cinquième colonne",1942,4],ombredoute:["L'Ombre d'un doute",1943,3],lifeboat:["Lifeboat",1944,3],edwardes:["La Maison du docteur Edwardes",1945,3],enchaines:["Les Enchaînés",1946,2],paradine:["Le Procès Paradine",1947,4],corde:["La Corde",1948,3],capricorne:["Les Amants du Capricorne",1949,5],grandalibi:["Le Grand Alibi",1950,4],nordexpress:["L'Inconnu du Nord-Express",1951,2],loisilence:["La Loi du silence",1953,4],crimeparfait:["Le crime était presque parfait",1954,2],fenetre:["Fenêtre sur cour",1954,1],maincollet:["La Main au collet",1955,2],harry:["Mais qui a tué Harry ?",1955,4],hqesttrop56:["L'Homme qui en savait trop",1956,2],fauxcoupable:["Le Faux Coupable",1956,4],vertigo:["Sueurs froides",1958,1],nordouest:["La Mort aux trousses",1959,1],psychose:["Psychose",1960,1],oiseaux:["Les Oiseaux",1963,1],marnieh:["Pas de printemps pour Marnie",1964,3],rideau:["Le Rideau déchiré",1966,3],etau:["L'Étau",1969,4],frenzy:["Frenzy",1972,3],complot:["Complot de famille",1976,4],
+// Fellini
+feuxmusic:["Les Feux du music-hall",1950,5],cheikblanc:["Le Cheik blanc",1952,4],vitelloni:["Les Vitelloni",1953,3],strada:["La strada",1954,2],bidone:["Il bidone",1955,4],cabiria:["Les Nuits de Cabiria",1957,3],dolcevita:["La dolce vita",1960,2],huitdemi:["Huit et demi",1963,2],juliette:["Juliette des esprits",1965,4],satyricon:["Satyricon",1969,3],clowns:["Les Clowns",1970,5,"t"],roma:["Fellini Roma",1972,4],amarcord:["Amarcord",1973,2],casanova:["Le Casanova de Fellini",1976,4],repetition:["Répétition d'orchestre",1978,5,"t"],citefemmes:["La Cité des femmes",1980,4],vogue:["Et vogue le navire…",1983,4],gingerfred:["Ginger et Fred",1986,4],intervista:["Intervista",1987,5],vocedellaluna:["La voce della luna",1990,5],
+// Bergman
+monika:["Monika",1953,3],forains:["La Nuit des forains",1953,4],sourires:["Sourires d'une nuit d'été",1955,3],septieme:["Le Septième Sceau",1957,2],fraises:["Les Fraises sauvages",1957,2],visage:["Le Visage",1958,4],source:["La Source",1960,4],miroirb:["À travers le miroir",1961,4],communiants:["Les Communiants",1963,4],silenceb:["Le Silence",1963,4],persona:["Persona",1966,2],heureloup:["L'Heure du loup",1968,4],honte:["La Honte",1968,4],passion:["Une passion",1969,5],cris:["Cris et Chuchotements",1972,3],scenesvie:["Scènes de la vie conjugale",1973,3],oeufserpent:["L'Œuf du serpent",1977,4],sonate:["Sonate d'automne",1978,3],fanny:["Fanny et Alexandre",1982,3],saraband:["Saraband",2003,4],
+// Truffaut
+mistons:["Les Mistons",1957,5,"c"],antoinecolette:["Antoine et Colette",1962,4,"c"],peaudouce:["La Peau douce",1964,4],fahrenheit:["Fahrenheit 451",1966,3],marieenoir:["La mariée était en noir",1968,4],baisers:["Baisers volés",1968,3],sirene:["La Sirène du Mississippi",1969,4],enfantsauvage:["L'Enfant sauvage",1970,3],domicile:["Domicile conjugal",1970,4],deuxanglaises:["Les Deux Anglaises et le Continent",1971,4],bellefille:["Une belle fille comme moi",1972,5],nuitam:["La Nuit américaine",1973,2],adeleh:["L'Histoire d'Adèle H.",1975,4],argentpoche:["L'Argent de poche",1976,4],hommefemmes:["L'Homme qui aimait les femmes",1977,4],chambreverte:["La Chambre verte",1978,5],amourfuite:["L'Amour en fuite",1979,4],derniermetro:["Le Dernier Métro",1980,2],femmeacote:["La Femme d'à côté",1981,3],dimanche:["Vivement dimanche !",1983,4],
+// Godard
+vivresavie:["Vivre sa vie",1962,3],petitsoldat:["Le Petit Soldat",1963,4],carabiniers:["Les Carabiniers",1963,5],femmemariee:["Une femme mariée",1964,4],alphaville:["Alphaville",1965,3],masculin:["Masculin Féminin",1966,3],madeinusa:["Made in U.S.A",1966,5],deuxoutrois:["Deux ou trois choses que je sais d'elle",1967,4],chinoise:["La Chinoise",1967,4],weekend:["Week-end",1967,4],
+// Almodóvar
+pepi:["Pepi, Luci, Bom et les autres filles du quartier",1980,5],labyrinthe:["Le Labyrinthe des passions",1982,5],tenebres:["Dans les ténèbres",1983,5],merite:["Qu'est-ce que j'ai fait pour mériter ça ?",1984,4],matador:["Matador",1986,4],loidesir:["La Loi du désir",1987,4],crisenerfs:["Femmes au bord de la crise de nerfs",1988,2],attache:["Attache-moi !",1989,3],talons:["Talons aiguilles",1991,3],kika:["Kika",1993,4],fleursecret:["La Fleur de mon secret",1995,4],chairos:["En chair et en os",1997,4],toutmere:["Tout sur ma mère",1999,2],parleelle:["Parle avec elle",2002,2],mauvaiseduc:["La Mauvaise Éducation",2004,3],volver:["Volver",2006,2],etreintes:["Étreintes brisées",2009,3],piel:["La piel que habito",2011,2],amantspass:["Les Amants passagers",2013,4],julieta:["Julieta",2016,3],douleur:["Douleur et Gloire",2019,2],madres:["Madres paralelas",2021,3],chambrecote:["La Chambre d'à côté",2024,2],voixhumaine:["La Voix humaine",2020,4,"c"],strangeway:["Strange Way of Life",2023,4,"c"],
+// Tarkovski
+rouleau:["Le Rouleau compresseur et le Violon",1961,5,"c"],ivan:["L'Enfance d'Ivan",1962,3],roublev:["Andreï Roublev",1966,3],solaris:["Solaris",1972,2],miroirt:["Le Miroir",1975,3],stalker:["Stalker",1979,2],nostalghia:["Nostalghia",1983,4],sacrifice:["Le Sacrifice",1986,4],
+// Leone
+colosse:["Le Colosse de Rhodes",1961,5],poignee:["Pour une poignée de dollars",1964,2],quelques:["Et pour quelques dollars de plus",1965,2],bonbrute:["Le Bon, la Brute et le Truand",1966,1],ouest:["Il était une fois dans l'Ouest",1968,1],revolution:["Il était une fois la révolution",1971,3],amerique:["Il était une fois en Amérique",1984,2],
+// Tati
+facteurs:["L'École des facteurs",1947,5,"c"],jourfete:["Jour de fête",1949,3],hulot:["Les Vacances de M. Hulot",1953,3],mononcle:["Mon oncle",1958,2],playtime:["Playtime",1967,3],trafic:["Trafic",1971,4],parade:["Parade",1974,5,"t"],
+// Disney
+blancheneige:["Blanche-Neige et les Sept Nains",1937,1],pinocchio:["Pinocchio",1940,1],fantasia:["Fantasia",1940,2],dumbo:["Dumbo",1941,1],bambi:["Bambi",1942,1],saludos:["Saludos Amigos",1942,5],caballeros:["Les Trois Caballeros",1944,5],boitemusique:["La Boîte à musique",1946,5],coquin:["Coquin de printemps",1947,5],melodiecocktail:["Mélodie Cocktail",1948,5],crapaud:["Le Crapaud et le Maître d'école",1949,5],cendrillon:["Cendrillon",1950,1],alicepm:["Alice au pays des merveilles",1951,1],peterpan:["Peter Pan",1953,1],belleclochard:["La Belle et le Clochard",1955,1],belleboisdormant:["La Belle au bois dormant",1959,1],dalmatiens:["Les 101 Dalmatiens",1961,1],merlin:["Merlin l'Enchanteur",1963,2],jungle:["Le Livre de la jungle",1967,1],aristochats:["Les Aristochats",1970,1],robindesbois:["Robin des Bois",1973,1],winnie77:["Les Aventures de Winnie l'ourson",1977,2],bernard:["Les Aventures de Bernard et Bianca",1977,2],roxrouky:["Rox et Rouky",1981,2],taram:["Taram et le Chaudron magique",1985,3],basil:["Basil, détective privé",1986,3],oliver:["Oliver et Compagnie",1988,3],sirenep:["La Petite Sirène",1989,1],kangourous:["Bernard et Bianca au pays des kangourous",1990,3],bellebete:["La Belle et la Bête",1991,1],aladdin:["Aladdin",1992,1],roilion:["Le Roi lion",1994,1],pocahontas:["Pocahontas",1995,1],bossu:["Le Bossu de Notre-Dame",1996,2],hercule:["Hercule",1997,1],mulan:["Mulan",1998,1],tarzan:["Tarzan",1999,1],fantasia2000:["Fantasia 2000",1999,3],dinosaure:["Dinosaure",2000,3],kuzco:["Kuzco, l'empereur mégalo",2000,2],atlantide:["Atlantide, l'empire perdu",2001,2],lilo:["Lilo & Stitch",2002,1],planetetresor:["La Planète au trésor",2002,3],frereours:["Frère des ours",2003,2],fermerebelle:["La ferme se rebelle",2004,4],chickenlittle:["Chicken Little",2005,3],robinsons:["Bienvenue chez les Robinson",2007,3],volt:["Volt, star malgré lui",2008,2],grenouille:["La Princesse et la Grenouille",2009,2],raiponce:["Raiponce",2010,1],winnie11:["Winnie l'ourson",2011,4],ralph:["Les Mondes de Ralph",2012,2],reineneiges:["La Reine des neiges",2013,1],nouveauxheros:["Les Nouveaux Héros",2014,1],zootopie:["Zootopie",2016,1],vaiana:["Vaiana, la légende du bout du monde",2016,1],ralph2:["Ralph 2.0",2018,2],reineneiges2:["La Reine des neiges II",2019,1],raya:["Raya et le Dernier Dragon",2021,2],encanto:["Encanto, la fantastique famille Madrigal",2021,1],avalonia:["Avalonia, l'étrange voyage",2022,4],wish:["Wish, Asha et la bonne étoile",2023,3],vaiana2:["Vaiana 2",2024,1],zootopie2:["Zootopie 2",2025,1],
+// A24
+springbreakers:["Spring Breakers",2012,3],undersk:["Under the Skin",2013,3],exmachina:["Ex Machina",2014,2],witch:["The Witch",2015,3],room:["Room",2015,2],moonlight:["Moonlight",2016,2],floridap:["The Florida Project",2017,3],disasterart:["The Disaster Artist",2017,3],hereditary:["Hérédité",2018,2],eighthgrade:["Eighth Grade",2018,4],midsommar:["Midsommar",2019,2],lighthouse:["The Lighthouse",2019,3],uncutgems:["Uncut Gems",2019,2],greenknight:["The Green Knight",2021,3],eeaao:["Everything Everywhere All at Once",2022,1],xfilm:["X",2022,3],pearl:["Pearl",2022,3],whale:["The Whale",2022,2],aftersun:["Aftersun",2022,3],pastlives:["Past Lives : Nos vies d'avant",2023,2],civilwar:["Civil War",2024,2],
+// Aardman
+grandeexcursion:["Une grande excursion",1989,4,"c"],mauvaispantalon:["Un mauvais pantalon",1993,3,"c"],rase:["Rasé de près",1995,3,"c"],chickenrun:["Chicken Run",2000,1],lapingarou:["Wallace & Gromit : Le Mystère du lapin-garou",2005,2],sourisCity:["Souris City",2006,2],sacrepetrin:["Sacré pétrin",2008,4,"c"],missionnoel:["Mission : Noël",2011,3],pirates:["Les Pirates ! Bons à rien, mauvais en tout",2012,3],shaun:["Shaun le mouton, le film",2015,2],croman:["Cro Man",2018,3],shaun2:["Shaun le mouton : La ferme contre-attaque",2019,3],nuggets:["Chicken Run : La Menace nuggets",2023,3],palmevengeance:["Wallace et Gromit : La Palme de la vengeance",2024,2],
+// Acteurs (films supplémentaires)
+deerhunter:["Voyage au bout de l'enfer",1978,2],heat:["Heat",1995,1],incorruptibles:["Les Incorruptibles",1987,1],midnightrun:["Midnight Run",1988,3],eveil:["L'Éveil",1990,3],beaupere:["Mon beau-père et moi",2000,1],joker:["Joker",2019,1],novecento:["1900",1976,3],brazil:["Brazil",1985,2],mission:["Mission",1986,2],
+serpico:["Serpico",1973,2],chien:["Un après-midi de chien",1975,2],scarface:["Scarface",1983,1],weekendp:["Le Temps d'un week-end",1992,2],impasse:["L'Impasse",1993,2],needlepark:["Panique à Needle Park",1971,4],glengarry:["Glengarry",1992,3],donnie:["Donnie Brasco",1997,2],diable:["L'Associé du diable",1997,2],revelations:["Révélations",1999,2],seaoflove:["Mélodie pour un meurtre",1989,4],
+titanic:["Titanic",1997,1],revenant:["The Revenant",2015,1],gilbert:["Gilbert Grape",1993,2],basketball:["Basketball Diaries",1995,3],romeo:["Roméo + Juliette",1996,2],blooddiamond:["Blood Diamond",2006,2],noces:["Les Noces rebelles",2008,3],gatsby:["Gatsby le Magnifique",2013,1],bataille:["Une bataille après l'autre",2025,2],
+kramer:["Kramer contre Kramer",1979,2],sophie:["Le Choix de Sophie",1982,3],africa:["Out of Africa",1985,2],madison:["Sur la route de Madison",1995,2],prada:["Le diable s'habille en Prada",2006,1],mammamia:["Mamma Mia !",2008,1],damefer:["La Dame de fer",2011,2],lieutenant:["La Maîtresse du lieutenant français",1981,4],silkwood:["Le Mystère Silkwood",1983,4],mortvousva:["La mort vous va si bien",1992,2],hours:["The Hours",2002,2],adaptation:["Adaptation",2002,3],doute:["Doute",2008,3],julie:["Julie & Julia",2009,2],woods:["Into the Woods",2014,3],
+gump:["Forrest Gump",1994,1],philadelphia:["Philadelphia",1993,2],ligneverte:["La Ligne verte",1999,1],seulmonde:["Seul au monde",2000,1],big:["Big",1988,2],splash:["Splash",1984,3],seattle:["Nuits blanches à Seattle",1993,2],apollo:["Apollo 13",1995,1],message:["Vous avez un message",1998,2],perdition:["Les Sentiers de la perdition",2002,2],davinci:["Da Vinci Code",2006,1],phillips:["Capitaine Phillips",2013,2],sully:["Sully",2016,2],
+hommerio:["L'Homme de Rio",1964,2],professionnel:["Le Professionnel",1981,2],singe:["Un singe en hiver",1962,3],borsalino:["Borsalino",1970,3],magnifique:["Le Magnifique",1973,2],peurville:["Peur sur la ville",1975,3],morin:["Léon Morin, prêtre",1961,4],cartouche:["Cartouche",1962,3],tribulations:["Les Tribulations d'un Chinois en Chine",1965,3],casse:["Le Casse",1971,3],animal:["L'Animal",1977,3],marginal:["Le Marginal",1983,3],asdesas:["L'As des as",1982,2],itineraire:["Itinéraire d'un enfant gâté",1988,3],doulos:["Le Doulos",1962,4],
+parapluies:["Les Parapluies de Cherbourg",1964,2],demoiselles:["Les Demoiselles de Rochefort",1967,2],bellejour:["Belle de jour",1967,3],peauane:["Peau d'âne",1970,2],indochine:["Indochine",1992,2],repulsion:["Répulsion",1965,3],huitfemmes:["8 femmes",2002,2],tristana:["Tristana",1970,4],sauvage:["Le Sauvage",1975,4],predateurs:["Les Prédateurs",1983,4],dancer:["Dancer in the Dark",2000,3],contenoel:["Un conte de Noël",2008,4],potiche:["Potiche",2010,3],tetehaute:["La Tête haute",2015,4],
+grandeillusion:["La Grande Illusion",1937,2],quaibrumes:["Quai des brumes",1938,2],jourseleve:["Le jour se lève",1939,3],pepe:["Pépé le Moko",1937,3],grisbi:["Touchez pas au grisbi",1954,3],traversee:["La Traversée de Paris",1956,2],clansiciliens:["Le Clan des Siciliens",1969,2],betehumaine:["La Bête humaine",1938,3],cancan:["French Cancan",1955,4],melodiesoussol:["Mélodie en sous-sol",1963,3],lechat:["Le Chat",1971,4],miserables58:["Les Misérables",1958,4],pacha:["Le Pacha",1968,3],maigret:["Maigret tend un piège",1958,4],president:["Le Président",1961,4],
+divorce:["Divorce à l'italienne",1961,3],notte:["La Notte",1961,3],journee:["Une journée particulière",1977,3],yeuxnoirs:["Les Yeux noirs",1987,4],mariageit:["Mariage à l'italienne",1964,3],nuitsblanches57:["Nuits blanches",1957,4],pigeon:["Le Pigeon",1958,3],belantonio:["Le Bel Antonio",1960,4],hier:["Hier, aujourd'hui et demain",1963,3],bouffe:["La Grande Bouffe",1973,3],pretaporter:["Prêt-à-porter",1994,4],
+// Lot 2 — Kurosawa
+judo:["La Légende du grand judo",1943,5],dignement:["Le Plus Dignement",1944,5],judo2:["La Nouvelle Légende du grand judo",1945,5],tigre:["Les Hommes qui marchèrent sur la queue du tigre",1945,5],jeunesse:["Je ne regrette rien de ma jeunesse",1946,5],dimanchek:["Un merveilleux dimanche",1947,5],angeivre:["L'Ange ivre",1948,4],dueljk:["Le Duel silencieux",1949,5],chienenrage:["Chien enragé",1949,4],scandale:["Scandale",1950,5],rashomon:["Rashōmon",1950,2],idiot:["L'Idiot",1951,5],vivre:["Vivre",1952,3],samourais:["Les Sept Samouraïs",1954,1],vivrepeur:["Vivre dans la peur",1955,5],araignee:["Le Château de l'araignée",1957,3],basfonds:["Les Bas-Fonds",1957,4],forteresse:["La Forteresse cachée",1958,3],salauds:["Les salauds dorment en paix",1960,4],yojimbo:["Le Garde du corps (Yojimbo)",1961,2],sanjuro:["Sanjuro",1962,3],cielenfer:["Entre le ciel et l'enfer",1963,3],barberousse:["Barberousse",1965,4],dodeskaden:["Dodes'kaden",1970,4],dersou:["Dersou Ouzala",1975,3],kagemusha:["Kagemusha",1980,3],ran:["Ran",1985,2],reves:["Rêves",1990,3],rhapsodie:["Rhapsodie en août",1991,4],madadayo:["Madadayo",1993,5],
+// Orson Welles
+kane:["Citizen Kane",1941,1],amberson:["La Splendeur des Amberson",1942,3],criminel:["Le Criminel",1946,4],shanghai:["La Dame de Shanghai",1947,3],macbethw:["Macbeth",1948,4],othello:["Othello",1951,4],arkadin:["Monsieur Arkadin",1955,4],soifmal:["La Soif du mal",1958,2],proces:["Le Procès",1962,3],falstaff:["Falstaff",1965,4],immortelle:["Une histoire immortelle",1968,5,"t"],verites:["Vérités et Mensonges",1973,4,"d"],autrevent:["De l'autre côté du vent",2018,4],
+// Chaplin
+kid:["Le Kid",1921,2],opinion:["L'Opinion publique",1923,4],ruee:["La Ruée vers l'or",1925,2],cirque:["Le Cirque",1928,3],lumieresville:["Les Lumières de la ville",1931,2],tempsmodernes:["Les Temps modernes",1936,1],dictateur:["Le Dictateur",1940,1],verdoux:["Monsieur Verdoux",1947,4],rampe:["Les Feux de la rampe",1952,3],roiny:["Un roi à New York",1957,4],comtesse:["La Comtesse de Hong-Kong",1967,4],easystreet:["Charlot policeman",1917,4,"c"],emigrant:["L'Émigrant",1917,4,"c"],viechien:["Une vie de chien",1918,4,"c"],soldat:["Charlot soldat",1918,4,"c"],pelerin:["Le Pèlerin",1923,4,"c"],
+// Keaton
+troisages:["Les Trois Âges",1923,5],hospitalite:["Les Lois de l'hospitalité",1923,4],sherlockjr:["Sherlock Junior",1924,3],navigator:["La Croisière du Navigator",1924,4],fiancees:["Les Fiancées en folie",1925,4],goWest:["Ma vache et moi",1925,5],battling:["Le Dernier Round",1926,5],general:["Le Mécano de la « General »",1926,2],college:["Sportif par amour",1927,4],cadet:["Cadet d'eau douce",1928,3],cameraman:["Le Caméraman",1928,4],oneweek:["La Maison démontable",1920,4,"c"],cops:["Frigo déménageur",1922,4,"c"],
+// Fritz Lang
+mabuse22:["Docteur Mabuse le joueur",1922,4],troislumieres:["Les Trois Lumières",1921,4],nibelungen:["Les Nibelungen",1924,4],metropolis:["Metropolis",1927,1],espionsl:["Les Espions",1928,4],femmelune:["La Femme sur la Lune",1929,4],mlemaudit:["M le maudit",1931,2],testament:["Le Testament du docteur Mabuse",1933,3],liliom:["Liliom",1934,5],furie:["Furie",1936,3],droitvivre:["J'ai le droit de vivre",1937,4],frankjames:["Le Retour de Frank James",1940,4],chassehomme:["Chasse à l'homme",1941,4],bourreaux:["Les bourreaux meurent aussi",1943,4],femmeportrait:["La Femme au portrait",1944,3],ruerouge:["La Rue rouge",1945,3],secretporte:["Le Secret derrière la porte",1947,4],angemaudits:["L'Ange des maudits",1952,4],reglement:["Règlement de comptes",1953,3],desirs:["Désirs humains",1954,4],moonfleet:["Les Contrebandiers de Moonfleet",1955,4],invraisemblable:["L'Invraisemblable Vérité",1956,4],tigrebengale:["Le Tigre du Bengale",1959,4],tombeauhindou:["Le Tombeau hindou",1959,4],mabuse60:["Le Diabolique Docteur Mabuse",1960,4],
+// Bong Joon-ho
+barkingdog:["Barking Dog",2000,4],memories:["Memories of Murder",2003,2],host:["The Host",2006,2],motherb:["Mother",2009,3],snowpiercer:["Snowpiercer, le Transperceneige",2013,2],okja:["Okja",2017,2],parasite:["Parasite",2019,1],mickey17:["Mickey 17",2025,2],
+// Park Chan-wook
+jsa:["JSA (Joint Security Area)",2000,3],mrvengeance:["Sympathy for Mr. Vengeance",2002,3],oldboy:["Old Boy",2003,1],ladyveng:["Lady Vengeance",2005,3],cyborg:["Je suis un cyborg",2006,4],thirst:["Thirst, ceci est mon sang",2009,3],stoker:["Stoker",2013,3],mademoiselle:["Mademoiselle",2016,2],decision:["Decision to Leave",2022,3],aucunautre:["Aucun autre choix",2025,3],
+// Wong Kar-wai
+astears:["As Tears Go By",1988,4],anneessauv:["Nos années sauvages",1990,3],chungking:["Chungking Express",1994,2],cendres:["Les Cendres du temps",1994,4],angesdechus:["Les Anges déchus",1995,3],happytog:["Happy Together",1997,3],moodlove:["In the Mood for Love",2000,2],w2046:["2046",2004,3],blueberry:["My Blueberry Nights",2007,3],grandmaster:["The Grandmaster",2013,3],
+// Paul Thomas Anderson
+hardeight:["Double mise",1996,4],boogie:["Boogie Nights",1997,2],magnolia:["Magnolia",1999,2],punchdrunk:["Punch-Drunk Love",2002,3],twbb:["There Will Be Blood",2007,1],master:["The Master",2012,3],inherent:["Inherent Vice",2014,3],phantom:["Phantom Thread",2017,2],licorice:["Licorice Pizza",2021,2],
+// James Cameron
+piranha2:["Piranha 2 : Les Tueurs volants",1981,5],terminator:["Terminator",1984,1],aliens:["Aliens, le retour",1986,1],abyss:["Abyss",1989,2],t2:["Terminator 2 : Le Jugement dernier",1991,1],truelies:["True Lies",1994,1],avatar:["Avatar",2009,1],avatar2:["Avatar : La Voie de l'eau",2022,1],avatar3:["Avatar : De feu et de cendres",2025,1],
+// Marvel Studios
+ironman:["Iron Man",2008,1],hulk08:["L'Incroyable Hulk",2008,1],ironman2:["Iron Man 2",2010,1],thor:["Thor",2011,1],capfirst:["Captain America : First Avenger",2011,1],avengers:["Avengers",2012,1],ironman3:["Iron Man 3",2013,1],thor2:["Thor : Le Monde des ténèbres",2013,1],winter:["Captain America : Le Soldat de l'hiver",2014,1],gotg:["Les Gardiens de la Galaxie",2014,1],ultron:["Avengers : L'Ère d'Ultron",2015,1],antman:["Ant-Man",2015,1],civilwarm:["Captain America : Civil War",2016,1],strange:["Doctor Strange",2016,1],gotg2:["Les Gardiens de la Galaxie Vol. 2",2017,1],homecoming:["Spider-Man : Homecoming",2017,1],ragnarok:["Thor : Ragnarok",2017,1],blackpanther:["Black Panther",2018,1],infinity:["Avengers : Infinity War",2018,1],antman2:["Ant-Man et la Guêpe",2018,1],captmarvel:["Captain Marvel",2019,1],endgame:["Avengers : Endgame",2019,1],farfrom:["Spider-Man : Far From Home",2019,1],blackwidow:["Black Widow",2021,1],shangchi:["Shang-Chi et la Légende des Dix Anneaux",2021,1],eternels:["Les Éternels",2021,1],nowayhome:["Spider-Man : No Way Home",2021,1],strange2:["Doctor Strange in the Multiverse of Madness",2022,1],thor4:["Thor : Love and Thunder",2022,1],wakanda:["Black Panther : Wakanda Forever",2022,1],quantumania:["Ant-Man et la Guêpe : Quantumania",2023,1],gotg3:["Les Gardiens de la Galaxie Vol. 3",2023,1],marvels:["The Marvels",2023,2],deadpoolw:["Deadpool & Wolverine",2024,1],bravenew:["Captain America : Brave New World",2025,1],thunderbolts:["Thunderbolts*",2025,2],fantastiques:["Les Quatre Fantastiques : Premiers pas",2025,1],
+// Lucasfilm
+americangraffiti:["American Graffiti",1973,2],sw4:["Star Wars, épisode IV : Un nouvel espoir",1977,1],sw5:["Star Wars, épisode V : L'Empire contre-attaque",1980,1],sw6:["Star Wars, épisode VI : Le Retour du Jedi",1983,1],labyrinthe86:["Labyrinthe",1986,2],howard:["Howard… une nouvelle race de héros",1986,4],willow:["Willow",1988,2],sw1:["Star Wars, épisode I : La Menace fantôme",1999,1],sw2:["Star Wars, épisode II : L'Attaque des clones",2002,1],sw3:["Star Wars, épisode III : La Revanche des Sith",2005,1],clonewars:["Star Wars : The Clone Wars",2008,2],sw7:["Star Wars : Le Réveil de la Force",2015,1],rogueone:["Rogue One : A Star Wars Story",2016,1],sw8:["Star Wars : Les Derniers Jedi",2017,1],solo:["Solo : A Star Wars Story",2018,1],sw9:["Star Wars : L'Ascension de Skywalker",2019,1],cadran:["Indiana Jones et le Cadran de la destinée",2023,1],mandogrogu:["The Mandalorian & Grogu",2026,1],
+// DreamWorks Animation
+fourmiz:["Fourmiz",1998,2],princeegypte:["Le Prince d'Égypte",1998,2],eldorado:["La Route d'Eldorado",2000,2],shrek:["Shrek",2001,1],spirit:["Spirit, l'étalon des plaines",2002,2],sinbad:["Sinbad : La Légende des sept mers",2003,3],shrek2:["Shrek 2",2004,1],requins:["Gang de requins",2004,1],madagascar:["Madagascar",2005,1],voisinshommes:["Nos voisins, les hommes",2006,2],shrek3:["Shrek le troisième",2007,1],beemovie:["Bee Movie : Drôle d'abeille",2007,2],kfp:["Kung Fu Panda",2008,1],madagascar2:["Madagascar 2",2008,1],monstresaliens:["Monstres contre Aliens",2009,2],dragons:["Dragons",2010,1],shrek4:["Shrek 4 : Il était une fin",2010,1],megamind:["Megamind",2010,2],kfp2:["Kung Fu Panda 2",2011,1],chatpotte:["Le Chat potté",2011,1],madagascar3:["Madagascar 3 : Bons baisers d'Europe",2012,1],cinqlegendes:["Les Cinq Légendes",2012,2],croods:["Les Croods",2013,1],turbo:["Turbo",2013,2],peabody:["M. Peabody et Sherman : Les Voyages dans le temps",2014,3],dragons2:["Dragons 2",2014,1],pingouins:["Les Pingouins de Madagascar",2014,2],enroute:["En route !",2015,2],kfp3:["Kung Fu Panda 3",2016,1],trolls:["Les Trolls",2016,1],babyboss:["Baby Boss",2017,1],superslip:["Capitaine Superslip",2017,3],dragons3:["Dragons 3 : Le Monde caché",2019,1],abominable:["Abominable",2019,2],trolls2:["Les Trolls 2 : Tournée mondiale",2020,2],croods2:["Les Croods 2 : Une nouvelle ère",2020,2],babyboss2:["Baby Boss 2 : Une affaire de famille",2021,2],badguys:["Les Bad Guys",2022,2],chatpotte2:["Le Chat potté 2 : La Dernière Quête",2022,1],ruby:["Ruby, l'ado kraken",2023,3],trolls3:["Les Trolls 3",2023,2],kfp4:["Kung Fu Panda 4",2024,1],robotsauvage:["Le Robot sauvage",2024,1],badguys2:["Les Bad Guys 2",2025,2],
+// Illumination
+mmm:["Moi, moche et méchant",2010,1],hop:["Hop",2011,3],lorax:["Le Lorax",2012,2],mmm2:["Moi, moche et méchant 2",2013,1],minions:["Les Minions",2015,1],commebetes:["Comme des bêtes",2016,1],tousenscene:["Tous en scène",2016,1],mmm3:["Moi, moche et méchant 3",2017,1],grinch:["Le Grinch",2018,1],commebetes2:["Comme des bêtes 2",2019,2],tousenscene2:["Tous en scène 2",2021,1],minions2:["Les Minions 2 : Il était une fois Gru",2022,1],mario:["Super Mario Bros. le film",2023,1],migration:["Migration",2023,2],mmm4:["Moi, moche et méchant 4",2024,1],mariogalaxy:["Super Mario Galaxy, le film",2026,1],
+// Lot 3 — Renoir
+filleeau:["La Fille de l'eau",1925,5],nana:["Nana",1926,5],allumettes:["La Petite Marchande d'allumettes",1928,5,"c"],chienne:["La Chienne",1931,4],boudu:["Boudu sauvé des eaux",1932,3],bovaryr:["Madame Bovary",1934,5],toni:["Toni",1935,4],lange:["Le Crime de monsieur Lange",1936,4],campagne:["Partie de campagne",1936,3],basfondsr:["Les Bas-fonds",1936,4],marseillaise:["La Marseillaise",1938,4],reglejeu:["La Règle du jeu",1939,2],hommesud:["L'Homme du Sud",1945,5],femmechambre:["Le Journal d'une femme de chambre",1946,5],fleuve:["Le Fleuve",1951,4],carrosse:["Le Carrosse d'or",1952,4],elena:["Elena et les Hommes",1956,4],dejeuner:["Le Déjeuner sur l'herbe",1959,5],caporal:["Le Caporal épinglé",1962,4],
+// Carné
+jenny:["Jenny",1936,5],droledrame:["Drôle de drame",1937,3],hoteldunord:["Hôtel du Nord",1938,3],visiteurs:["Les Visiteurs du soir",1942,3],enfantsparadis:["Les Enfants du paradis",1945,2],portesnuit:["Les Portes de la nuit",1946,4],therese:["Thérèse Raquin",1953,4],tricheurs:["Les Tricheurs",1958,4],
+// Clouzot
+assassin21:["L'assassin habite au 21",1942,3],corbeau:["Le Corbeau",1943,3],orfevres:["Quai des Orfèvres",1947,3],manon:["Manon",1949,4],miquette:["Miquette et sa mère",1950,5],salairepeur:["Le Salaire de la peur",1953,2],diaboliques:["Les Diaboliques",1955,2],picasso:["Le Mystère Picasso",1956,4,"d"],espionsc:["Les Espions",1957,5],verite:["La Vérité",1960,3],prisonniere:["La Prisonnière",1968,5],
+// Bresson
+affpubliques:["Les Affaires publiques",1934,5,"c"],angespeche:["Les Anges du péché",1943,4],damesbois:["Les Dames du bois de Boulogne",1945,4],cure:["Journal d'un curé de campagne",1951,3],condamne:["Un condamné à mort s'est échappé",1956,3],pickpocket:["Pickpocket",1959,3],procesjeanne:["Procès de Jeanne d'Arc",1962,5],balthazar:["Au hasard Balthazar",1966,3],mouchette:["Mouchette",1967,4],femmedouce:["Une femme douce",1969,5],quatrenuits:["Quatre Nuits d'un rêveur",1971,5],lancelot:["Lancelot du Lac",1974,5],diableprob:["Le Diable probablement",1977,5],argentb:["L'Argent",1983,4],
+// Melville
+clown24:["24 heures de la vie d'un clown",1946,5,"c"],silencemer:["Le Silence de la mer",1949,4],enfantsterribles:["Les Enfants terribles",1950,4],quandtuliras:["Quand tu liras cette lettre",1953,5],bob:["Bob le flambeur",1956,3],manhattan:["Deux hommes dans Manhattan",1959,5],ferchaux:["L'Aîné des Ferchaux",1963,4],deuxsouffle:["Le Deuxième Souffle",1966,4],samourai:["Le Samouraï",1967,2],armeeombres:["L'Armée des ombres",1969,2],cerclerouge:["Le Cercle rouge",1970,2],unflic:["Un flic",1972,3],
+// Resnais
+vangogh:["Van Gogh",1948,5,"c"],statues:["Les statues meurent aussi",1953,4,"c"],nuitbrouillard:["Nuit et Brouillard",1956,3,"c"],memoiremonde:["Toute la mémoire du monde",1956,4,"c"],marienbad:["L'Année dernière à Marienbad",1961,3],muriel:["Muriel ou le Temps d'un retour",1963,4],guerrefinie:["La guerre est finie",1966,4],jetaime:["Je t'aime, je t'aime",1968,4],stavisky:["Stavisky…",1974,4],providence:["Providence",1977,4],oncleamerique:["Mon oncle d'Amérique",1980,3],vieroman:["La vie est un roman",1983,4],amourmort:["L'Amour à mort",1984,5],melo:["Mélo",1986,4],wanthome:["I Want to Go Home",1989,5],smoking:["Smoking",1993,4],nosmoking:["No Smoking",1993,4],chanson:["On connaît la chanson",1997,2],passurbouche:["Pas sur la bouche",2003,4],coeurs:["Cœurs",2006,4],herbesfolles:["Les Herbes folles",2009,4],rienvu:["Vous n'avez encore rien vu",2012,4],aimerboire:["Aimer, boire et chanter",2014,4],
+// Demy
+sabotier:["Le Sabotier du Val de Loire",1956,5,"c"],baieanges:["La Baie des Anges",1963,4],modelshop:["Model Shop",1969,5],flute:["Le Joueur de flûte",1972,5],evenement:["L'Événement le plus important depuis que l'homme a marché sur la Lune",1973,5],ladyoscar:["Lady Oscar",1979,5],chambreville:["Une chambre en ville",1982,4],parking:["Parking",1985,5],troisplaces:["Trois places pour le 26",1988,4],
+// Rohmer
+boulangere:["La Boulangère de Monceau",1963,4,"c"],suzanne:["La Carrière de Suzanne",1963,5,"c"],collectionneuse:["La Collectionneuse",1967,4],genouclaire:["Le Genou de Claire",1970,3],amourapm:["L'Amour l'après-midi",1972,4],marquise:["La Marquise d'O…",1976,5],perceval:["Perceval le Gallois",1978,5],aviateur:["La Femme de l'aviateur",1981,4],beaumariage:["Le Beau Mariage",1982,4],pauline:["Pauline à la plage",1983,3],pleinelune:["Les Nuits de la pleine lune",1984,4],rayonvert:["Le Rayon vert",1986,3],amiamie:["L'Ami de mon amie",1987,4],reinette:["4 aventures de Reinette et Mirabelle",1987,4],printemps:["Conte de printemps",1990,4],hiver:["Conte d'hiver",1992,4],arbremaire:["L'Arbre, le Maire et la Médiathèque",1993,4],rdvparis:["Les Rendez-vous de Paris",1995,4],conteete:["Conte d'été",1996,3],automne:["Conte d'automne",1998,4],anglaiseduc:["L'Anglaise et le Duc",2001,4],tripleagent:["Triple Agent",2004,5],astree:["Les Amours d'Astrée et de Céladon",2007,5],
+// Louis Malle
+ascenseur:["Ascenseur pour l'échafaud",1958,3],amantsm:["Les Amants",1958,4],zazie:["Zazie dans le métro",1960,3],vieprivee:["Vie privée",1962,5],feufollet:["Le Feu follet",1963,4],vivamaria:["Viva Maria !",1965,4],voleur:["Le Voleur",1967,4],souffleco:["Le Souffle au cœur",1971,4],lacombe:["Lacombe Lucien",1974,3],blackmoon:["Black Moon",1975,5],lapetite:["La Petite",1978,4],atlanticcity:["Atlantic City",1980,4],dinnerandre:["My Dinner with Andre",1981,4],aurevoir:["Au revoir les enfants",1987,2],milou:["Milou en mai",1990,4],fatale:["Fatale",1992,4],vanya:["Vanya, 42e Rue",1994,5],
+// Jeunet
+delicatessen:["Delicatessen",1991,2],citeenfants:["La Cité des enfants perdus",1995,3],alien4:["Alien, la résurrection",1997,2],amelie:["Le Fabuleux Destin d'Amélie Poulain",2001,1],longdimanche:["Un long dimanche de fiançailles",2004,2],micmacs:["Micmacs à tire-larigot",2009,3],spivet:["L'Extravagant Voyage du jeune et prodigieux T.S. Spivet",2013,4],bigbug:["Big Bug",2022,4],
+// Besson
+derniercombat:["Le Dernier Combat",1983,4],subway:["Subway",1985,3],grandbleu:["Le Grand Bleu",1988,2],nikita:["Nikita",1990,2],atlantis:["Atlantis",1991,5,"d"],leon:["Léon",1994,1],cinqelement:["Le Cinquième Élément",1997,1],jeanne:["Jeanne d'Arc",1999,2],angela:["Angel-A",2005,4],arthur1:["Arthur et les Minimoys",2006,2],arthur2:["Arthur et la Vengeance de Maltazard",2009,3],arthur3:["Arthur 3 : La Guerre des deux mondes",2010,4],adele:["Les Aventures extraordinaires d'Adèle Blanc-Sec",2010,3],thelady:["The Lady",2011,4],malavita:["Malavita",2013,3],lucy:["Lucy",2014,1],valerian:["Valérian et la Cité des mille planètes",2017,2],anna:["Anna",2019,3],dogman:["DogMan",2023,3],draculab:["Dracula",2025,3],
+// Audiard
+regardehommes:["Regarde les hommes tomber",1994,4],herosdiscret:["Un héros très discret",1996,4],surmeslevres:["Sur mes lèvres",2001,3],battrecoeur:["De battre mon cœur s'est arrêté",2005,3],prophete:["Un prophète",2009,2],rouilleos:["De rouille et d'os",2012,2],dheepan:["Dheepan",2015,3],freressisters:["Les Frères Sisters",2018,3],olympiades:["Les Olympiades",2021,3],emilia:["Emilia Pérez",2024,2],
+// Ozon
+sitcom:["Sitcom",1998,4],amantscrim:["Les Amants criminels",1999,4],gouttes:["Gouttes d'eau sur pierres brûlantes",2000,4],soussable:["Sous le sable",2000,3],swimming:["Swimming Pool",2003,2],cinqfoisdeux:["5x2",2004,4],tempsreste:["Le Temps qui reste",2005,4],angel:["Angel",2007,5],ricky:["Ricky",2009,4],refuge:["Le Refuge",2009,5],danslamaison:["Dans la maison",2012,3],jeunejolie:["Jeune et Jolie",2013,3],nouvelleamie:["Une nouvelle amie",2014,4],frantz:["Frantz",2016,3],amantdouble:["L'Amant double",2017,4],graceadieu:["Grâce à Dieu",2019,3],ete85:["Été 85",2020,3],toutbien:["Tout s'est bien passé",2021,4],petervk:["Peter von Kant",2022,4],moncrime:["Mon crime",2023,3],automneo:["Quand vient l'automne",2024,3],etranger:["L'Étranger",2025,3],
+// Sciamma
+pieuvres:["Naissance des pieuvres",2007,4],tomboy:["Tomboy",2011,3],bandefilles:["Bande de filles",2014,3],portraitfeu:["Portrait de la jeune fille en feu",2019,2],petitemaman:["Petite Maman",2021,3],
+// Kassovitz
+metisse:["Métisse",1993,4],haine:["La Haine",1995,1],assassins:["Assassin(s)",1997,4],rivieres:["Les Rivières pourpres",2000,2],gothika:["Gothika",2003,3],babylon:["Babylon A.D.",2008,3],ordremorale:["L'Ordre et la Morale",2011,4],
+// Lot 4 — Sagas américaines
+hg1:["Hunger Games",2012,1],hg2:["Hunger Games : L'Embrasement",2013,1],hg3:["Hunger Games : La Révolte, partie 1",2014,1],hg4:["Hunger Games : La Révolte, partie 2",2015,1],hg5:["Hunger Games : La Ballade du serpent et de l'oiseau chanteur",2023,2],
+lab1:["Le Labyrinthe",2014,1],lab2:["Le Labyrinthe : La Terre brûlée",2015,1],lab3:["Le Labyrinthe : Le Remède mortel",2018,2],
+div1:["Divergente",2014,1],div2:["Divergente 2 : L'Insurrection",2015,2],div3:["Divergente 3 : Au-delà du mur",2016,2],
+tw1:["Twilight, chapitre 1 : Fascination",2008,1],tw2:["Twilight, chapitre 2 : Tentation",2009,1],tw3:["Twilight, chapitre 3 : Hésitation",2010,1],tw4:["Twilight, chapitre 4 : Révélation, 1re partie",2011,1],tw5:["Twilight, chapitre 4 : Révélation, 2e partie",2012,1],
+ff1:["Fast and Furious",2001,1],ff2:["2 Fast 2 Furious",2003,1],ff3:["Fast and Furious: Tokyo Drift",2006,1],ff4:["Fast and Furious 4",2009,1],ff5:["Fast and Furious 5",2011,1],ff6:["Fast and Furious 6",2013,1],ff7:["Fast and Furious 7",2015,1],ff8:["Fast and Furious 8",2017,1],hobbs:["Fast and Furious: Hobbs and Shaw",2019,1],ff9:["Fast and Furious 9",2021,1],ff10:["Fast and Furious X",2023,1],
+mi1:["Mission impossible",1996,1],mi2:["Mission impossible 2",2000,1],mi3:["Mission impossible 3",2006,1],mi4:["Mission impossible : Protocole fantôme",2011,1],mi5:["Mission impossible : Rogue Nation",2015,1],mi6:["Mission impossible : Fallout",2018,1],mi7:["Mission impossible : Dead Reckoning, partie 1",2023,1],mi8:["Mission impossible : The Final Reckoning",2025,1],
+jp3:["Jurassic Park III",2001,1],jw1:["Jurassic World",2015,1],jw2:["Jurassic World : Fallen Kingdom",2018,1],jw3:["Jurassic World : Le Monde d'après",2022,1],jw4:["Jurassic World : Renaissance",2025,1],
+pc1:["Pirates des Caraïbes : La Malédiction du Black Pearl",2003,1],pc2:["Pirates des Caraïbes : Le Secret du coffre maudit",2006,1],pc3:["Pirates des Caraïbes : Jusqu'au bout du monde",2007,1],pc4:["Pirates des Caraïbes : La Fontaine de jouvence",2011,1],pc5:["Pirates des Caraïbes : La Vengeance de Salazar",2017,1],
+rvf1:["Retour vers le futur",1985,1],rvf2:["Retour vers le futur II",1989,1],rvf3:["Retour vers le futur III",1990,1],
+mx1:["Matrix",1999,1],mx2:["Matrix Reloaded",2003,1],mx3:["Matrix Revolutions",2003,1],mx4:["Matrix Resurrections",2021,2],
+alien1:["Alien, le huitième passager",1979,1],prometheus:["Prometheus",2012,2],covenant:["Alien: Covenant",2017,2],romulus:["Alien: Romulus",2024,2],
+t3:["Terminator 3 : Le Soulèvement des machines",2003,2],t4:["Terminator Renaissance",2009,2],t5:["Terminator Genisys",2015,2],t6:["Terminator: Dark Fate",2019,2],
+rocky1:["Rocky",1976,1],rocky2:["Rocky II : La Revanche",1979,2],rocky3:["Rocky III : L'Œil du tigre",1982,1],rocky4:["Rocky IV",1985,1],rocky5:["Rocky V",1990,2],rocky6:["Rocky Balboa",2006,2],creed1:["Creed : L'Héritage de Rocky Balboa",2015,1],creed2:["Creed II",2018,2],creed3:["Creed III",2023,2],
+dh1:["Piège de cristal",1988,1],dh2:["58 minutes pour vivre",1990,1],dh3:["Une journée en enfer",1995,1],dh4:["Die Hard 4 : Retour en enfer",2007,1],dh5:["Die Hard : Belle journée pour mourir",2013,2],
+jw_1:["John Wick",2014,1],jw_2:["John Wick 2",2017,1],jw_3:["John Wick Parabellum",2019,1],jw_4:["John Wick : Chapitre 4",2023,1],ballerina:["Ballerina",2025,2],
+xm1:["X-Men",2000,1],xm2:["X-Men 2",2003,1],xm3:["X-Men : L'Affrontement final",2006,1],origins:["X-Men Origins: Wolverine",2009,1],xmfc:["X-Men : Le Commencement",2011,1],wolverine2:["Wolverine : Le Combat de l'immortel",2013,2],dofp:["X-Men: Days of Future Past",2014,1],deadpool:["Deadpool",2016,1],xmapo:["X-Men: Apocalypse",2016,1],logan:["Logan",2017,1],deadpool2:["Deadpool 2",2018,1],phoenix:["X-Men: Dark Phoenix",2019,2],mutants:["Les Nouveaux Mutants",2020,3],
+sm1:["Spider-Man",2002,1],sm2:["Spider-Man 2",2004,1],sm3:["Spider-Man 3",2007,1],asm1:["The Amazing Spider-Man",2012,1],asm2:["The Amazing Spider-Man : Le Destin d'un héros",2014,1],spiderverse:["Spider-Man : New Generation",2018,1],spiderverse2:["Spider-Man : Across the Spider-Verse",2023,1],
+mib1:["Men in Black",1997,1],mib2:["Men in Black II",2002,1],mib3:["Men in Black 3",2012,1],mib4:["Men in Black: International",2019,2],
+oceans11:["Ocean's Eleven",2001,1],oceans12:["Ocean's Twelve",2004,1],oceans13:["Ocean's Thirteen",2007,1],oceans8:["Ocean's 8",2018,2],
+pds68:["La Planète des singes",1968,2],pds70:["Le Secret de la planète des singes",1970,4],pds71:["Les Évadés de la planète des singes",1971,4],pds72:["La Conquête de la planète des singes",1972,4],pds73:["La Bataille de la planète des singes",1973,4],pds01:["La Planète des singes",2001,2],pds11:["La Planète des singes : Les Origines",2011,1],pds14:["La Planète des singes : L'Affrontement",2014,1],pds17:["La Planète des singes : Suprématie",2017,1],pds24:["La Planète des singes : Le Nouveau Royaume",2024,2],
+fb1:["Les Animaux fantastiques",2016,1],fb2:["Les Animaux fantastiques : Les Crimes de Grindelwald",2018,1],fb3:["Les Animaux fantastiques : Les Secrets de Dumbledore",2022,2],rohirrim:["Le Seigneur des anneaux : La Guerre des Rohirrim",2024,3]
+};
+// ---------- Quêtes : paliers séparés par | (1er = Bronze, 2e = Argent, 3e = Or) ----------
+const Q=[
+{id:"nolan",t:"real",n:"Christopher Nolan",s:"Du labyrinthe mental au blockbuster",f:"memento prestige darkk inception interstellar oppen|following insomnia batbeg dkr dunkirk tenet odyssee|doodlebug"},
+{id:"kubrick",t:"real",n:"Stanley Kubrick",s:"Treize longs métrages, aucun semblable",f:"sentiers folamour o2001 orange shining fmj|fearD killersK razzia spartacus lolita barry ews|dayfight padre seafarers"},
+{id:"miyazaki",t:"real",n:"Hayao Miyazaki",s:"Le maître de l'animation japonaise",f:"nausicaa totoro kiki mononoke chihiro chateauamb|cagliostro laputa porco ponyo ventleve heron|onyourmark meichat boro"},
+{id:"villeneuve",t:"real",n:"Denis Villeneuve",s:"Du Québec à Arrakis",f:"incendies prisoners sicario arrival br2049 dune21|aout32 maelstrom polytech enemy dune24|nextfloor"},
+{id:"tarantino",t:"real",n:"Quentin Tarantino",s:"Dix films et un segment",f:"resdogs pulp kb1 basterds django|jackie kb2 deathproof hateful ouatih|fourrooms mbfb"},
+{id:"varda",t:"real",n:"Agnès Varda",s:"Fictions, documents et cinécriture",f:"cleo bonheur sanstoit glaneurs plages visages|pointe creatures lionslove daguerre unechante documenteur janeb kungfu jacquot centune vardaagnes|osaisons mouffe cotecote cubains yanco panthers ulysse"},
+{id:"chalamet",t:"act",n:"Timothée Chalamet",s:"Essentiels, premiers rôles, puis tout le reste",f:"cmbyn dune21 dune24 wonka march inconnu|beautiful leroi pluieny bones marty hotsummer missstevens|interstellar ladybird hostiles menwomen dispatch dontlook"},
+{id:"ghibli",t:"stu",n:"Studio Ghibli",s:"Tout le catalogue du studio de Koganei",f:"totoro chihiro mononoke lucioles chateauamb kiki|nausicaa laputa porco ponyo ventleve heron goutte pompoko oreille yamada chats terremer arrietty coquelicots kaguya marnie tortue aya|ocean meichat boro"},
+{id:"pixar",t:"stu",n:"Pixar",s:"Des jouets aux émotions",f:"toy1 nemo ratatouille walle up viceversa coco|bugs toy2 monstres indes cars toy3 cars2 rebelle monstresU arlo dory cars3 indes2 toy4 enavant soul luca alerte buzz elementaire viceversa2 elio|luxo geri laluna bao"},
+{id:"sda",t:"saga",n:"La Terre du Milieu",s:"Le Seigneur des anneaux et Le Hobbit",d:["Les six films","Film d'animation"],f:"sda1 sda2 sda3 hob1 hob2 hob3|rohirrim"},
+{id:"hp",t:"saga",n:"Harry Potter",s:"Les huit films et l'univers des Animaux fantastiques",d:["Les huit films Harry Potter","Les Animaux fantastiques"],f:"hp1 hp2 hp3 hp4 hp5 hp6 hp7 hp8|fb1 fb2 fb3"},
+{id:"parrain",t:"saga",n:"Le Parrain",s:"La trilogie Corleone",f:"parrain1 parrain2 parrain3"},
+{id:"dune",t:"saga",n:"Dune à l'écran",s:"Lynch puis Villeneuve",f:"dune84 dune21 dune24"},
+{id:"spielberg",t:"real",n:"Steven Spielberg",s:"Le roi du divertissement… et de l'Histoire",f:"jaws rencontres arche et jurassic schindler ryan arretemoi|duel sugarland s1941 temple pourpre empiresoleil croisade always hook mondeperdu amistad ai minority terminal guerremondes munich crane tintin cheval lincoln pontespions bgg pentagon readyp wss fabelmans"},
+{id:"scorsese",t:"real",n:"Martin Scorsese",s:"New York, la mafia et la rédemption",f:"meanstreets taxi ragingbull affranchis casino infiltres shutter loupws|whosknocking bertha alice nyny lastwaltz pantins afterhours couleurargent tentation nerfs innocence kundun tombeau gangsny aviator hugo silence irishman flowermoon"},
+{id:"coppola",t:"real",n:"Francis Ford Coppola",s:"Le Parrain, le Vietnam et l'audace",f:"parrain1 conversation parrain2 apocalypse outsiders dracula|dementia bigboy finian genspluie coupcoeur rusty cottonclub peggysue jardinspierre tucker parrain3 jack idealiste sansage tetro twixt megalopolis"},
+{id:"coen",t:"real",n:"Joel et Ethan Coen",s:"L'humour noir à quatre mains",f:"fargo lebowski obrother nocountry bartonfink llewyn|sangpoursang arizona millers grandsaut barber cruaute ladykillers burnafter seriousman truegrit avecesar buster"},
+{id:"fincher",t:"real",n:"David Fincher",s:"La précision obsessionnelle",f:"seven fight zodiac button socialnet gone|alien3 thegame panicroom millenium mank killer"},
+{id:"anderson",t:"real",n:"Wes Anderson",s:"Symétrie, pastels et mélancolie",f:"tenenbaum vieaqua darjeeling mrfox moonrise budapest|bottlerocket rushmore ilechiens dispatch asteroid phoenician|chevalier henrysugar"},
+{id:"wilder",t:"real",n:"Billy Wilder",s:"L'âge d'or hollywoodien à son sommet",f:"assurance sunset septans temoin chaud garconniere|mauvaisegraine uniformes cinqsecrets poison emperor scandaleuse gouffre stalag sabrina lindbergh ariane undeuxtrois irma embrasse grandecombine holmes avanti premiere fedora buddy"},
+{id:"lynch",t:"real",n:"David Lynch",s:"Le rêve et le cauchemar américains",f:"eraserhead elephant bluevelvet losthighway mulholland|dune84 sailor twinpeaks histoirevraie inland"},
+{id:"hitchcock",t:"real",n:"Alfred Hitchcock",s:"Le maître du suspense",d:["Essentiels","Toute la période hollywoodienne (1940-1976)","Période anglaise (sélection)"],f:"rebecca enchaines nordexpress fenetre vertigo nordouest psychose oiseaux|correspondant mmesmith soupcons cinquieme ombredoute lifeboat edwardes paradine corde capricorne grandalibi loisilence crimeparfait maincollet harry hqesttrop56 fauxcoupable marnieh rideau etau frenzy complot|lodger chantage hqesttrop34 marches39 quatreespion agentsecret jeuneinno femmedisp jamaique"},
+{id:"fellini",t:"real",n:"Federico Fellini",s:"Le grand cirque du rêve italien",f:"vitelloni strada cabiria dolcevita huitdemi amarcord|feuxmusic cheikblanc bidone juliette satyricon roma casanova citefemmes vogue gingerfred intervista vocedellaluna|clowns repetition"},
+{id:"bergman",t:"real",n:"Ingmar Bergman",s:"Dieu, la mort et le couple",d:["Essentiels","Grands films (sélection)"],f:"monika sourires septieme fraises persona cris scenesvie fanny|forains visage source miroirb communiants silenceb heureloup honte passion oeufserpent sonate saraband"},
+{id:"truffaut",t:"real",n:"François Truffaut",s:"L'amour du cinéma et des femmes",f:"coups400 jules baisers enfantsauvage nuitam derniermetro|pianiste peaudouce fahrenheit marieenoir sirene domicile deuxanglaises bellefille adeleh argentpoche hommefemmes chambreverte amourfuite femmeacote dimanche|mistons antoinecolette"},
+{id:"godard",t:"real",n:"Jean-Luc Godard",s:"Réinventer le cinéma à chaque film",d:["Essentiels","Les années 1960"],f:"souffle vivresavie mepris bande pierrot femme|petitsoldat carabiniers femmemariee alphaville masculin madeinusa deuxoutrois chinoise weekend"},
+{id:"almodovar",t:"real",n:"Pedro Almodóvar",s:"Mélodrames flamboyants de la Movida à aujourd'hui",f:"crisenerfs toutmere parleelle volver piel douleur|pepi labyrinthe tenebres merite matador loidesir attache talons kika fleursecret chairos mauvaiseduc etreintes amantspass julieta madres chambrecote|voixhumaine strangeway"},
+{id:"tarkovski",t:"real",n:"Andreï Tarkovski",s:"Sept films pour sculpter le temps",f:"roublev solaris miroirt stalker|ivan nostalghia sacrifice|rouleau"},
+{id:"leone",t:"real",n:"Sergio Leone",s:"Le western à l'italienne",f:"poignee bonbrute ouest amerique|colosse quelques revolution"},
+{id:"tati",t:"real",n:"Jacques Tati",s:"Monsieur Hulot et la modernité",f:"hulot mononcle playtime|jourfete trafic|facteurs parade"},
+{id:"disney",t:"stu",n:"Walt Disney Animation",s:"Tous les « grands classiques »",d:["Incontournables","Tous les grands classiques"],f:"blancheneige pinocchio jungle bellebete aladdin roilion reineneiges zootopie|fantasia dumbo bambi saludos caballeros boitemusique coquin melodiecocktail crapaud cendrillon alicepm peterpan belleclochard belleboisdormant dalmatiens merlin aristochats robindesbois winnie77 bernard roxrouky taram basil oliver sirenep kangourous pocahontas bossu hercule mulan tarzan fantasia2000 dinosaure kuzco atlantide lilo planetetresor frereours fermerebelle chickenlittle robinsons volt grenouille raiponce winnie11 ralph nouveauxheros vaiana ralph2 reineneiges2 raya encanto avalonia wish vaiana2 zootopie2"},
+{id:"a24",t:"stu",n:"A24",s:"Le studio indépendant qui a changé la donne",d:["Incontournables","Sélection élargie"],f:"moonlight ladybird hereditary midsommar uncutgems eeaao pastlives aftersun|springbreakers undersk exmachina witch room floridap disasterart eighthgrade lighthouse greenknight xfilm pearl whale civilwar marty"},
+{id:"aardman",t:"stu",n:"Aardman",s:"Pâte à modeler et humour anglais",f:"chickenrun lapingarou shaun palmevengeance|sourisCity missionnoel pirates croman shaun2 nuggets|grandeexcursion mauvaispantalon rase sacrepetrin"},
+{id:"deniro",t:"act",n:"Robert De Niro",s:"Filmographie complète dans une prochaine mise à jour",d:["Essentiels","Grands rôles"],f:"parrain2 taxi deerhunter ragingbull amerique affranchis casino heat|meanstreets novecento nyny pantins brazil mission incorruptibles midnightrun eveil nerfs jackie beaupere irishman joker flowermoon"},
+{id:"pacino",t:"act",n:"Al Pacino",s:"Filmographie complète dans une prochaine mise à jour",d:["Essentiels","Grands rôles"],f:"parrain1 parrain2 serpico chien scarface weekendp impasse heat|needlepark seaoflove parrain3 glengarry donnie diable revelations insomnia irishman ouatih"},
+{id:"dicaprio",t:"act",n:"Leonardo DiCaprio",s:"Filmographie complète dans une prochaine mise à jour",d:["Essentiels","Grands rôles"],f:"titanic arretemoi infiltres inception shutter loupws django revenant|gilbert basketball romeo gangsny aviator blooddiamond noces gatsby ouatih dontlook flowermoon bataille"},
+{id:"streep",t:"act",n:"Meryl Streep",s:"Filmographie complète dans une prochaine mise à jour",d:["Essentiels","Grands rôles"],f:"deerhunter kramer sophie africa madison prada mammamia damefer|lieutenant silkwood mortvousva hours adaptation doute julie woods pentagon march dontlook"},
+{id:"hanks",t:"act",n:"Tom Hanks",s:"Filmographie complète dans une prochaine mise à jour",d:["Essentiels","Grands rôles"],f:"big philadelphia gump toy1 ryan ligneverte seulmonde arretemoi|splash seattle apollo toy2 message perdition terminal davinci toy3 phillips pontespions sully pentagon toy4"},
+{id:"belmondo",t:"act",n:"Jean-Paul Belmondo",s:"Filmographie complète dans une prochaine mise à jour",d:["Essentiels","Grands rôles"],f:"souffle singe hommerio pierrot borsalino magnifique peurville professionnel|morin femme cartouche doulos ferchaux tribulations sirene casse animal asdesas marginal itineraire"},
+{id:"deneuve",t:"act",n:"Catherine Deneuve",s:"Filmographie complète dans une prochaine mise à jour",d:["Essentiels","Grands rôles"],f:"parapluies repulsion demoiselles bellejour peauane derniermetro indochine huitfemmes|tristana sirene unflic sauvage predateurs dancer contenoel potiche tetehaute"},
+{id:"gabin",t:"act",n:"Jean Gabin",s:"Filmographie complète dans une prochaine mise à jour",d:["Essentiels","Grands rôles"],f:"pepe grandeillusion quaibrumes jourseleve grisbi traversee singe clansiciliens|betehumaine cancan miserables58 maigret president melodiesoussol pacha lechat"},
+{id:"kurosawa",t:"real",n:"Akira Kurosawa",s:"L'empereur du cinéma japonais",f:"rashomon vivre samourais araignee yojimbo cielenfer kagemusha ran|judo dignement judo2 tigre jeunesse dimanchek angeivre dueljk chienenrage scandale idiot vivrepeur basfonds forteresse salauds sanjuro barberousse dodeskaden dersou reves rhapsodie madadayo"},
+{id:"welles",t:"real",n:"Orson Welles",s:"Le génie de Citizen Kane",f:"kane amberson shanghai soifmal proces falstaff|criminel macbethw othello arkadin autrevent|immortelle verites"},
+{id:"chaplin",t:"real",n:"Charlie Chaplin",s:"Charlot, du muet au parlant",d:["Essentiels","Tous les longs métrages","Grands courts métrages (sélection)"],f:"kid ruee lumieresville tempsmodernes dictateur rampe|opinion cirque verdoux roiny comtesse|easystreet emigrant viechien soldat pelerin"},
+{id:"keaton",t:"real",n:"Buster Keaton",s:"L'homme qui ne riait jamais",d:["Essentiels","Tous les longs métrages","Courts métrages (sélection)"],f:"sherlockjr navigator general cadet cameraman|troisages hospitalite fiancees goWest battling college|oneweek cops"},
+{id:"lang",t:"real",n:"Fritz Lang",s:"De Berlin à Hollywood",d:["Essentiels","Filmographie (sélection)"],f:"nibelungen metropolis mlemaudit testament furie femmeportrait ruerouge reglement|troislumieres mabuse22 espionsl femmelune liliom droitvivre frankjames chassehomme bourreaux secretporte angemaudits desirs moonfleet invraisemblable tigrebengale tombeauhindou mabuse60"},
+{id:"bong",t:"real",n:"Bong Joon-ho",s:"Le cinéma coréen à la conquête du monde",f:"memories host motherb parasite|barkingdog snowpiercer okja mickey17"},
+{id:"parkcw",t:"real",n:"Park Chan-wook",s:"Vengeance et raffinement",f:"mrvengeance oldboy ladyveng mademoiselle decision|jsa cyborg thirst stoker aucunautre"},
+{id:"wkw",t:"real",n:"Wong Kar-wai",s:"Hong Kong, néons et amours manquées",f:"chungking angesdechus happytog moodlove w2046|astears anneessauv cendres blueberry grandmaster"},
+{id:"pta",t:"real",n:"Paul Thomas Anderson",s:"Les grandes fresques américaines",f:"boogie magnolia twbb phantom bataille|hardeight punchdrunk master inherent licorice"},
+{id:"cameron",t:"real",n:"James Cameron",s:"Le roi du box-office",f:"terminator aliens t2 titanic avatar|piranha2 abyss truelies avatar2 avatar3"},
+{id:"marvel",t:"stu",n:"Marvel Studios",s:"L'univers cinématographique Marvel",d:["Incontournables","Tous les films du MCU"],f:"ironman avengers winter gotg ragnarok blackpanther infinity endgame|hulk08 ironman2 thor capfirst ironman3 thor2 ultron antman civilwarm strange gotg2 homecoming antman2 captmarvel farfrom blackwidow shangchi eternels nowayhome strange2 thor4 wakanda quantumania gotg3 marvels deadpoolw bravenew thunderbolts fantastiques"},
+{id:"lucasfilm",t:"stu",n:"Lucasfilm",s:"Star Wars, Indiana Jones et le reste",d:["Incontournables","Tous les longs métrages"],f:"sw4 sw5 sw6 arche sw7 rogueone|americangraffiti temple croisade labyrinthe86 howard willow sw1 sw2 sw3 crane clonewars sw8 solo sw9 cadran mandogrogu"},
+{id:"dreamworks",t:"stu",n:"DreamWorks Animation",s:"Shrek, Dragons et compagnie",d:["Incontournables","Tous les longs métrages"],f:"princeegypte shrek shrek2 madagascar kfp dragons chatpotte2 robotsauvage|fourmiz eldorado chickenrun spirit sinbad requins lapingarou voisinshommes sourisCity shrek3 beemovie madagascar2 monstresaliens shrek4 megamind kfp2 chatpotte madagascar3 cinqlegendes croods turbo peabody dragons2 pingouins enroute kfp3 trolls babyboss superslip dragons3 abominable trolls2 croods2 babyboss2 badguys ruby trolls3 kfp4 badguys2"},
+{id:"illumination",t:"stu",n:"Illumination",s:"Les Minions et leurs amis",d:["Incontournables","Tous les longs métrages"],f:"mmm minions commebetes tousenscene mario|hop lorax mmm2 mmm3 grinch commebetes2 tousenscene2 minions2 migration mmm4 mariogalaxy"},
+{id:"renoir",t:"real",n:"Jean Renoir",s:"L'humaniste du cinéma français",d:["Essentiels","Filmographie (sélection)","Courts et moyens métrages"],f:"boudu campagne grandeillusion betehumaine reglejeu cancan|filleeau nana chienne bovaryr toni lange basfondsr marseillaise hommesud femmechambre fleuve carrosse elena dejeuner caporal|allumettes"},
+{id:"carne",t:"real",n:"Marcel Carné",s:"Le réalisme poétique",d:["Essentiels","Filmographie (sélection)"],f:"droledrame quaibrumes hoteldunord jourseleve visiteurs enfantsparadis|jenny portesnuit therese tricheurs"},
+{id:"clouzot",t:"real",n:"Henri-Georges Clouzot",s:"Le maître français du suspense",f:"corbeau orfevres salairepeur diaboliques verite|assassin21 manon miquette picasso espionsc prisonniere"},
+{id:"bresson",t:"real",n:"Robert Bresson",s:"L'épure absolue",f:"cure condamne pickpocket balthazar mouchette argentb|angespeche damesbois procesjeanne femmedouce quatrenuits lancelot diableprob|affpubliques"},
+{id:"melville",t:"real",n:"Jean-Pierre Melville",s:"Le polar en imperméable",f:"bob doulos deuxsouffle samourai armeeombres cerclerouge|silencemer enfantsterribles quandtuliras manhattan morin ferchaux unflic|clown24"},
+{id:"resnais",t:"real",n:"Alain Resnais",s:"Mémoire, temps et expérimentation",f:"nuitbrouillard hiroshima marienbad providence oncleamerique smoking chanson|muriel guerrefinie jetaime stavisky vieroman amourmort melo wanthome nosmoking passurbouche coeurs herbesfolles rienvu aimerboire|vangogh statues memoiremonde"},
+{id:"demy",t:"real",n:"Jacques Demy",s:"Le cinéma en-chanté",f:"lola baieanges parapluies demoiselles peauane|modelshop flute evenement ladyoscar chambreville parking troisplaces|sabotier"},
+{id:"rohmer",t:"real",n:"Éric Rohmer",s:"Contes moraux et marivaudages",f:"maud genouclaire pauline pleinelune rayonvert conteete|lion collectionneuse amourapm marquise perceval aviateur beaumariage amiamie reinette printemps hiver arbremaire rdvparis automne anglaiseduc tripleagent astree|boulangere suzanne"},
+{id:"malle",t:"real",n:"Louis Malle",s:"Le franc-tireur de la Nouvelle Vague",d:["Essentiels","Filmographie de fiction (sélection)"],f:"ascenseur zazie feufollet souffleco lacombe aurevoir|amantsm vieprivee vivamaria voleur blackmoon lapetite atlanticcity dinnerandre milou fatale vanya"},
+{id:"jeunet",t:"real",n:"Jean-Pierre Jeunet",s:"Un univers rétro et bricolé",f:"delicatessen citeenfants amelie longdimanche|alien4 micmacs spivet bigbug"},
+{id:"besson",t:"real",n:"Luc Besson",s:"Le cinéma français version grand spectacle",f:"subway grandbleu nikita leon cinqelement lucy|derniercombat atlantis jeanne angela arthur1 arthur2 arthur3 adele thelady malavita valerian anna dogman draculab"},
+{id:"audiard",t:"real",n:"Jacques Audiard",s:"Des destins cabossés",f:"surmeslevres battrecoeur prophete rouilleos emilia|regardehommes herosdiscret dheepan freressisters olympiades"},
+{id:"ozon",t:"real",n:"François Ozon",s:"Un film par an, jamais le même",f:"soussable huitfemmes swimming danslamaison frantz graceadieu|sitcom amantscrim gouttes cinqfoisdeux tempsreste angel ricky refuge potiche jeunejolie nouvelleamie amantdouble ete85 toutbien petervk moncrime automneo etranger"},
+{id:"sciamma",t:"real",n:"Céline Sciamma",s:"Regards sur l'adolescence et le désir",f:"tomboy portraitfeu petitemaman|pieuvres bandefilles"},
+{id:"kassovitz",t:"real",n:"Mathieu Kassovitz",s:"De La Haine à Hollywood",f:"metisse haine rivieres|assassins gothika babylon ordremorale"},
+{id:"starwars",t:"saga",n:"Star Wars",s:"La saga Skywalker et ses histoires dérivées",d:["Les neuf épisodes","Films dérivés"],f:"sw1 sw2 sw3 sw4 sw5 sw6 sw7 sw8 sw9|clonewars rogueone solo mandogrogu"},
+{id:"indy",t:"saga",n:"Indiana Jones",s:"Les aventures de l'archéologue au fouet",f:"arche temple croisade crane cadran"},
+{id:"hungergames",t:"saga",n:"Hunger Games",s:"Panem, les jeux et la révolte",d:["Les quatre films","La préquelle"],f:"hg1 hg2 hg3 hg4|hg5"},
+{id:"labyrinthe",t:"saga",n:"Le Labyrinthe",s:"Les Blocards face au labyrinthe",f:"lab1 lab2 lab3"},
+{id:"divergente",t:"saga",n:"Divergente",s:"Une société divisée en factions",f:"div1 div2 div3"},
+{id:"twilight",t:"saga",n:"Twilight",s:"Bella, Edward et Jacob",f:"tw1 tw2 tw3 tw4 tw5"},
+{id:"fast",t:"saga",n:"Fast and Furious",s:"La famille, les voitures et la vitesse",d:["La saga principale","Film dérivé"],f:"ff1 ff2 ff3 ff4 ff5 ff6 ff7 ff8 ff9 ff10|hobbs"},
+{id:"missionimp",t:"saga",n:"Mission impossible",s:"Ethan Hunt et l'équipe de l'IMF",f:"mi1 mi2 mi3 mi4 mi5 mi6 mi7 mi8"},
+{id:"jurassicsaga",t:"saga",n:"Jurassic Park",s:"Les dinosaures sont de retour",d:["La trilogie Jurassic Park","Jurassic World"],f:"jurassic mondeperdu jp3|jw1 jw2 jw3 jw4"},
+{id:"pirates",t:"saga",n:"Pirates des Caraïbes",s:"Les aventures du capitaine Jack Sparrow",f:"pc1 pc2 pc3 pc4 pc5"},
+{id:"rvf",t:"saga",n:"Retour vers le futur",s:"Marty, Doc et la DeLorean",f:"rvf1 rvf2 rvf3"},
+{id:"matrix",t:"saga",n:"Matrix",s:"La pilule rouge ou la pilule bleue",f:"mx1 mx2 mx3 mx4"},
+{id:"aliensaga",t:"saga",n:"Alien",s:"Dans l'espace, personne ne vous entend crier",d:["La quadrilogie","Préquelles et suite"],f:"alien1 aliens alien3 alien4|prometheus covenant romulus"},
+{id:"terminatorsaga",t:"saga",n:"Terminator",s:"Les machines contre l'humanité",d:["Les films de James Cameron","Les suites"],f:"terminator t2|t3 t4 t5 t6"},
+{id:"rocky",t:"saga",n:"Rocky et Creed",s:"L'étalon italien et son héritier",d:["Les six Rocky","La trilogie Creed"],f:"rocky1 rocky2 rocky3 rocky4 rocky5 rocky6|creed1 creed2 creed3"},
+{id:"diehard",t:"saga",n:"Die Hard",s:"John McClane, au mauvais endroit au mauvais moment",f:"dh1 dh2 dh3 dh4 dh5"},
+{id:"johnwick",t:"saga",n:"John Wick",s:"Le tueur à gages qui voulait raccrocher",d:["Les quatre films","Film dérivé"],f:"jw_1 jw_2 jw_3 jw_4|ballerina"},
+{id:"xmen",t:"saga",n:"X-Men",s:"Les mutants, de Xavier à Deadpool",d:["Les films X-Men","Wolverine, Deadpool et dérivés"],f:"xm1 xm2 xm3 xmfc dofp xmapo phoenix|origins wolverine2 deadpool logan deadpool2 mutants deadpoolw"},
+{id:"spiderman",t:"saga",n:"Spider-Man",s:"Toutes les versions de l'homme-araignée",d:["Raimi et le MCU","Les autres univers"],f:"sm1 sm2 sm3 homecoming farfrom nowayhome|asm1 asm2 spiderverse spiderverse2"},
+{id:"mib",t:"saga",n:"Men in Black",s:"Les agents en costume noir",f:"mib1 mib2 mib3 mib4"},
+{id:"oceans",t:"saga",n:"Ocean's",s:"Les casses les plus élégants",d:["La trilogie de Soderbergh","Ocean's 8"],f:"oceans11 oceans12 oceans13|oceans8"},
+{id:"pds",t:"saga",n:"La Planète des singes",s:"Des classiques de 1968 aux nouvelles trilogies",d:["L'original et la saga moderne","Les suites des années 70 et la version 2001"],f:"pds68 pds11 pds14 pds17 pds24|pds70 pds71 pds72 pds73 pds01"},
+{id:"mastroianni",t:"act",n:"Marcello Mastroianni",s:"Filmographie complète dans une prochaine mise à jour",d:["Essentiels","Grands rôles"],f:"dolcevita divorce notte huitdemi mariageit journee gingerfred yeuxnoirs|nuitsblanches57 pigeon belantonio hier bouffe citefemmes pretaporter"}
+];
+const TY={real:"Réalisateur",act:"Acteur",stu:"Studio",saga:"Saga",adapt:"Adaptations",mvt:"Mouvement"};
+const FIL=[["all","Toutes"],["real","Réalisateurs"],["act","Acteurs"],["stu","Studios"],["saga","Sagas"],];
+const TNAME={3:["Bronze","Argent","Or"],2:["Bronze","Argent"],1:["Complète"]};
+const TDESC={real:["Essentiels","Tous les longs métrages","Filmographie complète (courts inclus)"],act:["Essentiels","Tous les premiers rôles","Filmographie complète (seconds rôles inclus)"],stu:["Incontournables","Tous les longs métrages","Catalogue complet"],adapt:["Essentiels","Liste complète"],mvt:["Essentiels","Liste complète"],saga:["Tous les films"]};
+// Équilibrage v2 : points par rareté + bonus proportionnels aux films du palier
+const PTS=[0,5,10,20,35,60],PCT=[0.25,0.5,1];
+const RLAB=["","Populaire","Connu","Peu connu","Rare","Introuvable"],KIND={c:"court",d:"documentaire",t:"téléfilm",s:"segment"};
+const TITLES=[[1,"Spectateur"],[3,"Habitué des salles"],[5,"Cinéphile en herbe"],[8,"Cinéphile"],[11,"Cinéphile averti"],[14,"Critique amateur"],[17,"Critique"],[20,"Programmateur de ciné-club"],[24,"Archiviste"],[28,"Historien du cinéma"],[33,"Cinémathèque vivante"],[40,"Légende du 7e art"]];
+for(const q of Q){q.tiers=q.f.split("|").map(x=>x.trim().split(/\s+/));q.all=q.tiers.flat()}
+const QOF={};for(const q of Q)for(const id of q.all)(QOF[id]=QOF[id]||[]).push(q);
+
+// ---------- État ----------
+const blank=()=>({s:{},d:{},c:{},k:[],f:[],h:[],th:null,pf:null});
+const THEMES={velours:{n:"Velours",v:"#8f1126",v2:"#5e0a18",a:"#f2b632"},minuit:{n:"Minuit",v:"#1d3f7a",v2:"#0f2147",a:"#f2b632"},foret:{n:"Forêt",v:"#1f5c46",v2:"#0e3326",a:"#e9c46a"},prune:{n:"Prune",v:"#5d2a73",v2:"#33143f",a:"#f4a259"},ocre:{n:"Ocre",v:"#a04a1f",v2:"#5c2610",a:"#f2d16b"},ardoise:{n:"Ardoise",v:"#34424f",v2:"#1b232b",a:"#e8b04a"},muet:{n:"Cinéma muet",v:"#2b2b2b",v2:"#111111",a:"#d9d9d9"}};
+function applyTheme(th){th=th||{};const t=THEMES[th.p]||THEMES.velours,r=document.documentElement.style;
+  r.setProperty("--vel",t.v);r.setProperty("--vel2",t.v2);r.setProperty("--gold",t.a);
+  r.colorScheme=th.m==="light"?"light":th.m==="dark"?"dark":"";
+  try{localStorage.setItem("cq_theme",JSON.stringify(th))}catch(e){}}
+try{applyTheme(JSON.parse(localStorage.getItem("cq_theme")||"null"))}catch(e){}
+let S=blank();
+try{const raw=localStorage.getItem("cq_state");if(raw)S=Object.assign(blank(),JSON.parse(raw))}catch(e){}
+let ref=null,writing=false,again=false,timer=null,tab="quetes",qmode=null,openF=null,fil="all",seg="pour",rseed=0,openQ=null,undo=null;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const film=id=>F[id]?{t:F[id][0],y:F[id][1],r:F[id][2],k:F[id][3]}:(S.c[id]?{t:S.c[id].t,y:S.c[id].y,r:1}:null);
+const norm=v=>String(v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const hue=id=>{let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))%360;return h};
+const isC=id=>!F[id];
+const fpts=id=>{const f=film(id);return f&&!isC(id)?PTS[f.r]:0};
+const seen=id=>S.s[id]==="seen";
+function qinfo(q){const n=q.tiers.length;let acc=[],out=[];q.tiers.forEach((t,i)=>{acc=acc.concat(t);const done=acc.filter(seen).length;out.push({name:TNAME[n][i],done,total:acc.length,ok:done===acc.length,bonus:Math.max(10,Math.round(t.reduce((a,id)=>a+fpts(id),0)*PCT[i])),cls:n===1?"m3":"m"+(i+1)})});const sd=q.all.filter(seen).length;return{tiers:out,seen:sd,total:q.all.length}}
+function score(){let p=0;for(const id in S.s)if(S.s[id]==="seen")p+=fpts(id);const medals=[];for(const q of Q)qinfo(q).tiers.forEach(t=>{if(t.ok){p+=t.bonus;medals.push({q,t})}});return{p,medals}}
+const need=n=>Math.round(25*Math.pow(n,1.8));
+function level(p){let l=1,acc=0;while(p>=acc+need(l)){acc+=need(l);l++}return{l,into:p-acc,need:need(l)}}
+const ltitle=l=>TITLES.filter(t=>t[0]<=l).pop()[1];
+
+// ---------- Sauvegarde ----------
+function setSync(m){$("sync").textContent=m}
+function save(){try{localStorage.setItem("cq_state",JSON.stringify(S))}catch(e){}if(sb&&sess){clearTimeout(timer);timer=setTimeout(flush,800)}}
+async function flush(){if(!sb||!sess)return;if(writing){again=true;return}writing=true;
+  try{const {error}=await sb.from("user_state").upsert({user_id:sess.user.id,data:JSON.parse(JSON.stringify(S)),updated_at:new Date().toISOString()});if(error)throw error;setSync("Sauvegarde : synchronisée avec ton compte.")}
+  catch(e){setSync("Sauvegarde : seulement sur cet appareil pour le moment (connexion perdue ?).")}
+  writing=false;if(again){again=false;flush()}}
+// ---------- Comptes (Supabase) ----------
+const CFG=window.CQ_CONFIG||{};let sb=null,sess=null,guest=false,amode="in",booted=false;
+try{if(window.supabase&&CFG.supabaseUrl)sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}catch(e){sb=null}
+function amsg(t,err){$("amsg").textContent=t||"";$("amsg").className="amsg"+(err?" err":"")}
+function setAmode(m){amode=m;document.querySelectorAll("#aseg button").forEach(b=>b.classList.toggle("on",b.dataset.amode===m));
+  const pw=$("apw");$("apwl").hidden=m==="forgot";pw.required=m!=="forgot";pw.autocomplete=m==="up"||m==="reset"?"new-password":"current-password";
+  $("ago").textContent={in:"Se connecter",up:"Créer mon compte",forgot:"Recevoir le lien",reset:"Enregistrer le nouveau mot de passe"}[m];
+  $("aseg").hidden=m==="forgot"||m==="reset";$("aemail").parentElement.hidden=m==="reset";$("aemail").required=m!=="reset";$("aforgot").hidden=m!=="in";
+  $("aforgot").textContent="Mot de passe oublié ?";amsg("")}
+function showAuth(){$("auth").classList.add("on")}
+function hideAuth(){$("auth").classList.remove("on")}
+const frErr=e=>{const m=(e&&e.message||"").toLowerCase();
+  if(m.includes("invalid login"))return"E-mail ou mot de passe incorrect.";
+  if(m.includes("not confirmed"))return"Confirme d'abord ton adresse e-mail grâce au lien reçu.";
+  if(m.includes("already registered")||m.includes("already been registered"))return"Un compte existe déjà avec cet e-mail : connecte-toi.";
+  if(m.includes("password"))return"Mot de passe trop faible : au moins 8 caractères.";
+  if(m.includes("rate"))return"Trop de tentatives, réessaie dans quelques minutes.";
+  return"Une erreur est survenue. Réessaie dans un instant."};
+$("aseg").addEventListener("click",e=>{const b=e.target.closest("[data-amode]");if(b)setAmode(b.dataset.amode)});
+$("aforgot").onclick=()=>setAmode("forgot");
+$("aguest").onclick=()=>{guest=true;hideAuth();afterLogin()};
+$("aform").addEventListener("submit",async e=>{e.preventDefault();if(!sb){amsg("Service de comptes indisponible : essaie sans compte.",true);return}
+  const email=$("aemail").value.trim(),pw=$("apw").value;$("ago").disabled=true;amsg("…");
+  try{
+    if(amode==="in"){const {error}=await sb.auth.signInWithPassword({email,password:pw});if(error)throw error;amsg("")}
+    else if(amode==="up"){const {data,error}=await sb.auth.signUp({email,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
+      if(!data.session)amsg("Compte créé ! Ouvre l'e-mail de confirmation que tu viens de recevoir, puis reviens te connecter.")}
+    else if(amode==="forgot"){const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;amsg("Si un compte existe avec cet e-mail, tu vas recevoir un lien pour choisir un nouveau mot de passe.")}
+    else if(amode==="reset"){const {error}=await sb.auth.updateUser({password:pw});if(error)throw error;amsg("");toast("Mot de passe modifié");hideAuth()}
+  }catch(err){amsg(frErr(err),true)}
+  $("ago").disabled=false});
+async function loadRemote(){
+  const {data,error}=await sb.from("user_state").select("data").eq("user_id",sess.user.id).maybeSingle();
+  if(error){setSync("Sauvegarde : seulement sur cet appareil pour le moment.");return}
+  if(data&&data.data&&Object.keys(data.data).length){S=Object.assign(blank(),data.data);if(S.th)applyTheme(S.th);try{localStorage.setItem("cq_state",JSON.stringify(S))}catch(e){}}
+  else flush();
+  setSync("Sauvegarde : synchronisée avec ton compte.");
+  if(Object.keys(S.c).length)syncAdds();
+  try{const r=await sb.rpc("is_admin");isAdm=!!r.data}catch(e){isAdm=false}
+  $("rankbox").hidden=!isAdm;if(isAdm)loadRank()}
+async function afterLogin(){
+  if(sess){await loadRemote()}else setSync("Sauvegarde : sur cet appareil uniquement (mode sans compte).");
+  render();if(!booted){booted=true;if(!S.ob)openOb();else if(!S.pf)openPf()}}
+function renderAcct(){const a=$("acct");if(!a)return;
+  if(sess)a.innerHTML=`<b>Mon compte</b><span class="note">Connecté avec ${esc(sess.user.email||"")}</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-act="logout">Se déconnecter</button><button type="button" class="btn" data-act="delacct">Supprimer mon compte</button></div><a class="note" href="confidentialite.html" target="_blank" rel="noopener">Confidentialité et données personnelles</a>`;
+  else a.innerHTML=`<b>Mode sans compte</b><span class="note">Ta progression n'est gardée que sur cet appareil. Crée un compte pour la retrouver partout et participer au classement des films.</span><div><button type="button" class="btn pri" data-act="login">Se connecter ou créer un compte</button></div><a class="note" href="confidentialite.html" target="_blank" rel="noopener">Confidentialité et données personnelles</a>`}
+if(sb){
+  sb.auth.onAuthStateChange((ev,session)=>{
+    if(ev==="PASSWORD_RECOVERY"){sess=session;showAuth();setAmode("reset");return}
+    const was=sess&&sess.user.id;sess=session;
+    if(session&&session.user.id!==was){guest=false;hideAuth();setTimeout(afterLogin,0)}
+    if(!session&&ev==="SIGNED_OUT"){S=blank();try{localStorage.removeItem("cq_state")}catch(e){}render();showAuth();setAmode("in")}
+  });
+  sb.auth.getSession().then(({data})=>{if(!data.session){showAuth();setAmode("in")}});
+}else{showAuth();setAmode("in");amsg("Service de comptes indisponible pour le moment : tu peux essayer sans compte.",true)}
+
+// ---------- Actions ----------
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+function setStatus(id,st,skipToggle){
+  const before=score(),bl=level(before.p).l,prev=S.s[id],prevSkip=S.k.slice();
+  if(prev===st&&!skipToggle)delete S.s[id];else{S.s[id]=st;if(st==="seen")S.d[id]=today()}
+  S.k=S.k.filter(x=>x!==id);
+  const after=score(),al=level(after.p).l,f=film(id);
+  let msg;
+  const newMed=after.medals.find(m=>!before.medals.some(b=>b.q===m.q&&b.t.name===m.t.name));
+  if(al>bl)msg="Niveau "+al+" atteint : "+ltitle(al)+" !";
+  else if(newMed)msg="Médaille "+newMed.t.name+" : "+newMed.q.n+" (+"+newMed.t.bonus+")";
+  else if(S.s[id]==="seen")msg="Vu : "+f.t+(isC(id)?" (hors catalogue)":" (+"+fpts(id)+" pts)");
+  else if(S.s[id]==="want")msg="Ajouté à « À voir »";
+  else if(S.s[id]==="drop")msg="Marqué comme abandonné";
+  else msg="Retiré de ta liste";
+  undo={id,prev,prevSkip};toast(msg,true);save();render();
+}
+function toast(m,u){$("tmsg").textContent=m;$("tundo").style.display=u?"":"none";$("toast").classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").classList.remove("on"),3500)}
+$("tundo").onclick=()=>{if(!undo)return;if(undo.prev)S.s[undo.id]=undo.prev;else delete S.s[undo.id];S.k=undo.prevSkip;undo=null;$("toast").classList.remove("on");save();render()};
+
+// ---------- Rendu ----------
+function qtags(id){const qs=QOF[id]||[];if(!qs.length)return`<div class="qtags"><span class="note">Aucune quête associée pour l'instant</span></div>`;
+  return`<div class="qtags">${qs.map(q=>{const k=q.tiers.findIndex(t=>t.includes(id)),n=q.tiers.length;return`<button type="button" class="qtag" data-act="open" data-id="${q.id}"><i class="med ${n===1?"m3":"m"+(k+1)} on"></i>${esc(q.n)} · ${TNAME[n][k]}</button>`}).join("")}</div>`}
+function row(id,withQ,extra){const f=film(id);if(!f)return"";const st=S.s[id];
+  const bits=(isC(id)?[f.y,"Hors catalogue · 0 pt"]:[f.y,f.k?KIND[f.k]:"",RLAB[f.r],"+"+fpts(id)+" pts"]).filter(Boolean).join(" · ");
+  return`<div class="row"><button type="button" class="pst" style="--h:${hue(id)}" data-act="film" data-id="${esc(id)}" aria-label="Fiche de ${esc(f.t)}">${esc(f.y||"")}</button><div class="ri"><button type="button" class="ft" data-act="film" data-id="${esc(id)}">${esc(f.t)}</button><span>${esc(bits)}</span>${extra||""}${withQ?qtags(id):""}</div><div class="acts"><button type="button" class="btn s ${st==="seen"?"on":""}" aria-pressed="${st==="seen"}" data-act="seen" data-id="${esc(id)}">✓ Vu</button><button type="button" class="btn w ${st==="want"?"on":""}" aria-pressed="${st==="want"}" data-act="want" data-id="${esc(id)}">À voir</button></div></div>`}
+function meds(info){return`<span class="meds">${info.tiers.map(t=>`<i class="med ${t.cls} ${t.ok?"on":""}" title="${t.name}"></i>`).join("")}</span>`}
+function nextTier(info){const t=info.tiers.find(t=>!t.ok);return t?`${t.name} : ${t.done}/${t.total}`:"Quête terminée"}
+function renderHeader(){const {p}=score(),L=level(p);$("lvl").textContent=L.l;$("ring").style.setProperty("--p",Math.round(L.into/L.need*100));$("ltitle").textContent=ltitle(L.l);$("pts").textContent=p+" pts";$("next").textContent=(L.need-L.into)+" pts avant le niveau "+(L.l+1)}
+const STAR=on=>`<svg viewBox="0 0 24 24" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="2"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>`;
+const fol=id=>S.f.includes(id);
+function qcard({q,i}){const f=fol(q.id);return`<div class="qc ${f?"fo":""}"><button type="button" class="qo" data-act="open" data-id="${q.id}"><span class="ty">${TY[q.t]}</span><h3>${esc(q.n)}</h3><span class="sub">${esc(q.s)}</span><span class="bar"><i style="width:${Math.round(i.seen/i.total*100)}%"></i></span><span class="meta"><span>${i.seen}/${i.total} · ${nextTier(i)}</span>${meds(i)}</span></button><button type="button" class="fol ${f?"on":""}" data-act="follow" data-id="${q.id}" aria-pressed="${f}" aria-label="${f?"Ne plus suivre":"Suivre"} ${esc(q.n)}">${STAR(f)}</button></div>`}
+function renderQuests(){
+  const mine=S.f.filter(id=>Q.some(q=>q.id===id));
+  if(qmode===null)qmode=mine.length?"mine":"all";
+  $("qseg").innerHTML=[["mine",`Mes quêtes (${mine.length})`],["all","Toutes"]].map(([k,l])=>`<button type="button" class="${qmode===k?"on":""}" data-act="qmode" data-id="${k}">${l}</button>`).join("");
+  if(qmode==="mine"){
+    $("filters").innerHTML="";$("sug").innerHTML="";
+    const list=mine.map(id=>Q.find(q=>q.id===id)).map(q=>({q,i:qinfo(q)}));
+    const left=x=>{const t=x.i.tiers.find(t=>!t.ok);return t?t.total-t.done:1e9};
+    list.sort((a,b)=>left(a)-left(b));
+    $("qgrid").innerHTML=list.length?list.map(qcard).join(""):`<div class="sug" style="grid-column:1/-1">Tu ne suis encore aucune quête. Appuie sur l'étoile d'une quête pour la suivre : elle apparaîtra ici, la plus proche d'une médaille en premier.<br><button type="button" class="btn pri" data-act="qmode" data-id="all">Parcourir les quêtes</button> <button type="button" class="btn" data-act="tab" data-id="chercher">Chercher une quête</button></div>`;
+    return}
+  $("filters").innerHTML=FIL.map(([k,l])=>`<button type="button" class="chip ${fil===k?"on":""}" data-act="fil" data-id="${k}">${l}</button>`).join("");
+  const list=Q.filter(q=>fil==="all"||q.t===fil).map(q=>({q,i:qinfo(q)}));
+  const rank=x=>{const done=x.i.tiers.every(t=>t.ok);return done?2:x.i.seen?0:1};
+  list.sort((a,b)=>rank(a)-rank(b)||b.i.seen/b.i.total-a.i.seen/a.i.total);
+  const sg=Q.filter(q=>!fol(q.id)).map(q=>({q,i:qinfo(q)})).filter(x=>x.i.seen&&x.i.tiers.some(t=>!t.ok)).map(x=>{const t=x.i.tiers.find(t=>!t.ok);return{...x,t,left:t.total-t.done}}).sort((a,b)=>a.left-b.left)[0];
+  $("sug").innerHTML=sg?`<div class="sug">Tu as déjà vu <b>${sg.i.seen}</b> film${sg.i.seen>1?"s":""} de la quête <b>${esc(sg.q.n)}</b> : plus que <b>${sg.left}</b> pour la médaille ${sg.t.name}.<br><button type="button" class="btn pri fb" data-act="follow" data-id="${sg.q.id}">${STAR(false)}Suivre cette quête</button> <button type="button" class="btn" data-act="open" data-id="${sg.q.id}">Voir</button></div>`:(S.f.length?"":`<div class="sug">Commence par le <b>tri rapide</b> pour cocher en quelques minutes les films que tu as déjà vus.<br><button type="button" class="btn pri" data-act="tab" data-id="decouvrir">Lancer le tri rapide</button></div>`);
+  let rec="";if(S.pf&&!S.pf.skip&&fil==="all"){const top=pfTop(S.pf,12).filter(q=>!fol(q.id)).slice(0,4);if(top.length)rec=`<h3 style="grid-column:1/-1;font-size:22px;margin:4px 0 0">Recommandées pour toi</h3>`+top.map(q=>qcard({q,i:qinfo(q)})).join("")+`<h3 style="grid-column:1/-1;font-size:22px;margin:14px 0 0">Toutes les quêtes</h3>`}
+  $("qgrid").innerHTML=rec+(list.length?list.map(qcard).join(""):`<p class="empty">Aucune quête ne correspond.</p>`)+proposeBox();
+}
+const BIO=window.BIO||{},SYN=window.SYN||{};
+// Nouveautés : ajouter les nouvelles entrées EN HAUT de la liste
+const NEWS=[
+{id:"n10",d:"3 décembre 2026",t:"Les comptes Cinéquête",l:["Crée ton compte pour retrouver ta progression sur tous tes appareils.","Tu peux aussi essayer sans compte : ta progression reste alors sur cet appareil."]},
+{id:"n9",d:"3 décembre 2026",t:"Ton profil cinéphile",l:["Dis-nous ce que tu veux découvrir (grands classiques, pépites méconnues, réalisateurs, acteurs, sagas, animation) et quels cinémas t'attirent.","Cinéquête te recommande les quêtes les plus adaptées. À retrouver dans Profil, bouton « Mon profil cinéphile »."]},
+{id:"n8",d:"2 décembre 2026",t:"Choisis tes couleurs",l:["Dans l'onglet Profil, choisis parmi sept ambiances de couleurs : Velours, Minuit, Forêt, Prune, Ocre, Ardoise ou Cinéma muet.","Tu peux aussi forcer le mode clair ou sombre, ou laisser ton téléphone décider."]},
+{id:"n7",d:"2 décembre 2026",t:"Nouveau système de points et de niveaux",l:["Les films de niche valent désormais bien plus que les grands succès : de 5 points pour un film très populaire à 60 points pour un film introuvable.","Les bonus de médailles sont proportionnels aux films du palier : une longue filmographie rapporte plus qu'une courte saga.","Les niveaux sont illimités et de nouveaux titres apparaissent jusqu'à « Légende du 7e art ». Ton niveau a été recalculé avec ces nouvelles règles."]},
+{id:"n6",d:"2 décembre 2026",t:"Les grandes sagas débarquent",l:["22 nouvelles quêtes de sagas : Star Wars, Indiana Jones, Hunger Games, Le Labyrinthe, Divergente, Twilight, Fast and Furious, Mission impossible, Jurassic Park, Pirates des Caraïbes, Retour vers le futur, Matrix, Alien, Terminator, Rocky et Creed, Die Hard, John Wick, X-Men, Spider-Man, Men in Black, Ocean's et La Planète des singes.","Harry Potter s'enrichit des Animaux fantastiques, et la Terre du Milieu de La Guerre des Rohirrim."]},
+{id:"n5",d:"2 décembre 2026",t:"Ta watchlist personnalisée",l:["Nouvel onglet « Pour toi » dans Ma liste : Cinéquête te propose les films qui te rapprochent le plus de tes prochaines médailles.","Les suggestions varient les réalisateurs, privilégient les films qui comptent pour plusieurs quêtes, et tu peux en demander d'autres ou écarter un film."]},
+{id:"n4",d:"2 décembre 2026",t:"Un guide pour bien démarrer",l:["Un petit guide en 6 étapes explique le concept et le fonctionnement de Cinéquête.","Tu peux le relire à tout moment depuis l'onglet Profil, bouton « Comment ça marche ? »."]},
+{id:"n3",d:"2 décembre 2026",t:"Tes films hors catalogue comptent",l:["Un film absent du catalogue peut toujours être ajouté à ta liste et marqué comme vu. Il ne rapporte pas de points, puisqu'il n'appartient à aucune quête.","Les films les plus ajoutés par la communauté serviront à choisir les prochaines quêtes : ajoute ceux qui te manquent !"]},
+{id:"n2",d:"2 décembre 2026",t:"Propose tes quêtes",l:["Un nouveau bouton « Proposer une quête » (onglet Quêtes et Chercher) pour suggérer un réalisateur, un acteur, un studio ou un thème.","Cette cloche te prévient désormais de chaque nouveauté."]},
+{id:"n1",d:"2 décembre 2026",t:"Bienvenue sur Cinéquête",l:["71 quêtes : 48 réalisateurs, 10 acteurs, 9 studios et 4 sagas.","1 190 films, avec des fiches et un synopsis pour tous les films « Essentiels ».","Suis tes quêtes préférées avec l'étoile, cherche un film pour voir les quêtes qu'il fait avancer, et trie rapidement ce que tu as déjà vu."]}
+];
+function unseenNews(){const i=NEWS.findIndex(n=>n.id===S.nv);return i<0?NEWS.length:i}
+function renderBell(){$("bdot").classList.toggle("on",unseenNews()>0);$("bell").setAttribute("aria-label",unseenNews()?"Nouveautés ("+unseenNews()+" non lues)":"Nouveautés")}
+function openNews(){const u=unseenNews();$("newsl").innerHTML=NEWS.map((n,i)=>`<div class="news"><span class="d">${n.d}</span><h3>${esc(n.t)}${i<u?'<span class="new">Nouveau</span>':""}</h3><ul>${n.l.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`).join("");$("newsp").classList.add("on");if(S.nv!==NEWS[0].id){S.nv=NEWS[0].id;save();renderBell()}}
+const OBN=6;let obi=0;
+function obGo(i){obi=Math.max(0,Math.min(OBN-1,i));const sc=$("obs");sc.scrollTo({left:obi*sc.clientWidth,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});obUI()}
+function obUI(){$("obn").textContent=(obi+1)+" / "+OBN;$("obdots").innerHTML=Array.from({length:OBN},(_,k)=>`<i class="${k===obi?"on":""}"></i>`).join("");$("obprev").style.visibility=obi?"visible":"hidden";$("obnext").textContent=obi===OBN-1?"Terminer":"Suivant →"}
+function openOb(){$("obp").classList.add("on");obi=0;$("obs").scrollLeft=0;obUI()}
+function closeOb(){$("obp").classList.remove("on");if(!S.ob){S.ob=1;save();if(!S.pf)setTimeout(openPf,250)}}
+// ----- Profil cinéphile -----
+const REG={us:"nolan kubrick tarantino spielberg scorsese coppola coen fincher anderson wilder lynch hitchcock welles chaplin keaton pta cameron villeneuve chalamet deniro pacino dicaprio streep hanks marvel lucasfilm pixar disney dreamworks illumination a24",
+ fr:"varda truffaut godard tati renoir carne clouzot bresson melville resnais demy rohmer malle jeunet besson audiard ozon sciamma kassovitz belmondo deneuve gabin",
+ eu:"fellini bergman almodovar tarkovski leone lang mastroianni hitchcock aardman kubrick",
+ asia:"miyazaki ghibli kurosawa bong parkcw wkw",
+ anim:"miyazaki ghibli pixar disney dreamworks illumination aardman"};
+for(const k in REG)REG[k]=new Set(REG[k].split(" "));
+const GOALS=[["classiques","Les grands films incontournables","Classiques et succès que tout le monde a vus"],["niche","Les pépites méconnues","Films rares, cinéma d'auteur, raretés"],["real","Explorer l'œuvre de réalisateurs","Filmographies complètes"],["act","Suivre des acteurs et actrices","Leurs grands rôles"],["saga","Les grandes sagas","Star Wars, Harry Potter, Marvel…"],["anim","L'animation","Ghibli, Pixar, Disney…"]];
+const REGIONS=[["us","Hollywood et cinéma américain"],["fr","Cinéma français"],["eu","Cinéma européen"],["asia","Cinéma asiatique"]];
+let pfStep=0,pfD=null;
+const avgR=q=>{const t=q.tiers[0];return t.reduce((a,id)=>a+F[id][2],0)/t.length};
+function qscore(q,pf){if(!pf)return 0;let sc=0;const g=new Set(pf.g||[]),r=pf.r||[],av=avgR(q);
+  if(g.has("classiques")&&(av<=1.8||q.t==="saga"||q.t==="stu"))sc+=3;if(g.has("classiques")&&av<=2.4)sc+=1;
+  if(g.has("niche")&&av>=2.8)sc+=3;if(g.has("niche")&&av>=2.3)sc+=1;
+  if(g.has("real")&&q.t==="real")sc+=2;if(g.has("act")&&q.t==="act")sc+=3;if(g.has("saga")&&q.t==="saga")sc+=3;if(g.has("anim")&&REG.anim.has(q.id))sc+=3;
+  if(r.some(x=>REG[x]&&REG[x].has(q.id)))sc+=2;else if(r.length&&q.t!=="saga")sc-=1;
+  if((pf.p||[]).includes(q.id))sc+=20;
+  const i=qinfo(q);if(i.seen)sc+=Math.min(2,i.seen/3);return sc}
+function pfTop(pf,n){const pool=Q.filter(q=>!q.tiers.every((t,k)=>qinfo(q).tiers[k].ok)).map(q=>({q,s:qscore(q,pf)})).filter(x=>x.s>0);
+  const key=q=>{const r=(pf.r||[]).find(x=>REG[x].has(q.id))||(["us","fr","eu","asia"].find(x=>REG[x].has(q.id)))||"x";return r+"/"+q.t};
+  const out=[],cnt={};while(out.length<n&&pool.length){let bi=0,bv=-1e9;pool.forEach((x,i)=>{const v=x.s-1.5*(cnt[key(x.q)]||0);if(v>bv){bv=v;bi=i}});const x=pool.splice(bi,1)[0];cnt[key(x.q)]=(cnt[key(x.q)]||0)+1;out.push(x.q)}
+  return out}
+function openPf(){pfD=JSON.parse(JSON.stringify(S.pf||{g:[],r:[],p:[]}));pfStep=0;$("pfp").classList.add("on");renderPf()}
+function closePf(done){$("pfp").classList.remove("on");if(!S.pf&&!done){S.pf={g:[],r:[],p:[],skip:1};save()}}
+function chips(list,sel,act){return`<div class="pchips">${list.map(([k,l,sub])=>`<button type="button" class="pchip ${sel.includes(k)?"on":""}" data-act="${act}" data-id="${k}" aria-pressed="${sel.includes(k)}">${esc(l)}${sub?`<small>${esc(sub)}</small>`:""}</button>`).join("")}</div>`}
+function renderPf(){const b=$("pfbody");$("pfn").textContent="Étape "+(pfStep+1)+" / 4";$("pfprev").style.visibility=pfStep?"visible":"hidden";$("pfnext").textContent=pfStep===3?"Suivre ces quêtes":"Suivant →";
+  if(pfStep===0)b.innerHTML=`<h2>Qu'as-tu envie de découvrir ?</h2><p class="note" style="margin:0">Choisis autant de réponses que tu veux.</p>`+chips(GOALS,pfD.g,"pfg");
+  else if(pfStep===1)b.innerHTML=`<h2>Quels cinémas t'attirent ?</h2><p class="note" style="margin:0">Facultatif : laisse vide si tout t'intéresse.</p>`+chips(REGIONS,pfD.r,"pfr");
+  else if(pfStep===2){const people=Q.filter(q=>q.t==="real"||q.t==="act").sort((a,b)=>a.n.localeCompare(b.n,"fr"));
+    b.innerHTML=`<h2>Des noms en particulier ?</h2><p class="note" style="margin:0">Facultatif : sélectionne les réalisateurs ou acteurs dont tu veux explorer la filmographie.</p><input id="pfs" type="search" placeholder="Filtrer les noms…" autocomplete="off"><div id="pfpl" style="max-height:42vh;overflow-y:auto"></div>`;
+    const draw=()=>{const f=norm($("pfs").value);$("pfpl").innerHTML=chips(people.filter(q=>!f||norm(q.n).includes(f)).map(q=>[q.id,q.n,TY[q.t]]),pfD.p,"pfp")};
+    $("pfs").addEventListener("input",draw);draw()}
+  else{const top=pfTop(pfD,8);pfD.sel=pfD.sel||top.slice(0,5).map(q=>q.id).concat((pfD.p||[]).filter(id=>!top.slice(0,5).some(q=>q.id===id)));
+    b.innerHTML=`<h2>Tes quêtes recommandées</h2><p class="note" style="margin:0">Coche celles que tu veux suivre. Tu pourras en ajouter ou en retirer à tout moment.</p><div class="pfres">${top.map(q=>{const i=qinfo(q);return`<label><input type="checkbox" data-pfsel="${q.id}" ${pfD.sel.includes(q.id)?"checked":""}><span><b>${esc(q.n)}</b><span class="note">${TY[q.t]} · ${esc(q.s)} · ${i.total} films</span></span></label>`}).join("")||`<p class="note">Choisis au moins un objectif à l'étape 1 pour recevoir des recommandations.</p>`}</div>`}}
+function pfFinish(){const sel=[...document.querySelectorAll("[data-pfsel]")].filter(c=>c.checked).map(c=>c.dataset.pfsel);
+  S.pf={g:pfD.g,r:pfD.r,p:pfD.p};for(const id of sel)if(!S.f.includes(id))S.f.push(id);save();closePf(true);qmode="mine";go("quetes");
+  toast(sel.length?sel.length+" quête"+(sel.length>1?"s":"")+" ajoutée"+(sel.length>1?"s":"")+" à « Mes quêtes »":"Profil enregistré")}
+let isAdm=false,rank=null;
+function addCustom(t,y){t=String(t).trim().slice(0,120);const k=norm(t);
+  const ex=Object.keys(S.c).find(cid=>norm(S.c[cid].t)===k);
+  if(ex){if(!S.s[ex])S.s[ex]="want";if(y&&!S.c[ex].y)S.c[ex].y=y;save();render();toast("« "+t.slice(0,40)+" » est déjà dans ta liste");return}
+  const cid="c"+Date.now().toString(36);S.c[cid]={t,y:y||""};S.s[cid]="want";save();syncAdds();render();toast("« "+t.slice(0,40)+" » ajouté à « À voir »")}
+async function syncAdds(){if(!sb||!sess)return;const seen=new Set(),rows=[];
+  for(const c of Object.values(S.c)){const k=norm(c.t);if(!k||seen.has(k))continue;seen.add(k);rows.push({user_id:sess.user.id,title_norm:k.slice(0,160),title:String(c.t).slice(0,120),year:String(c.y||"").slice(0,4)})}
+  if(rows.length)try{await sb.from("ajouts").upsert(rows,{onConflict:"user_id,title_norm",ignoreDuplicates:true})}catch(e){}}
+async function loadRank(){if(!sb||!sess||!isAdm)return;$("rankl").innerHTML=`<p class="note">Chargement…</p>`;
+  try{const {data,error}=await sb.rpc("classement_ajouts");if(error)throw error;rank=data||[];const tot=rank.length?rank[0].total_contributeurs:0;
+    $("rankl").innerHTML=rank.length?`<ol class="ladder" style="list-style:none">${rank.map((r,i)=>`<li><span>${i+1}. ${esc(r.titre)}${r.annee?" ("+esc(r.annee)+")":""}</span><span>${r.utilisateurs} utilisateur${r.utilisateurs>1?"s":""}</span></li>`).join("")}</ol><p class="note">${tot} utilisateur${tot>1?"s ont":" a"} ajouté au moins un film hors catalogue.</p>`:`<p class="note">Aucun film hors catalogue ajouté pour l'instant.</p>`}
+  catch(e){$("rankl").innerHTML=`<p class="note">Impossible de charger le classement pour le moment.</p>`}}
+async function sendProposal(item){if(!sb||!sess)throw new Error("guest");
+  const {error}=await sb.from("suggestions").insert({type:item.type,name:item.name,note:item.note});if(error)throw error}
+const proposeBox=()=>`<div class="propose"><b>Il te manque une quête ?</b><p class="note" style="margin:4px 0 10px">Réalisateur, acteur, studio, saga ou thème : propose-la pour une prochaine mise à jour.</p><button type="button" class="btn pri" data-act="propose">Proposer une quête</button></div>`;
+function renderFilm(){
+  const sh=$("fsheet");if(!openF||!film(openF)){sh.classList.remove("on");sh.innerHTML="";return}
+  const id=openF,f=film(id),st=S.s[id],qs=QOF[id]||[];
+  const grp=(t)=>qs.filter(q=>q.t===t),tags=l=>`<div class="qtags">${l.map(q=>`<button type="button" class="qtag" data-act="open" data-id="${q.id}">${fol(q.id)?"★ ":""}${esc(q.n)}</button>`).join("")}</div>`;
+  const sec=(lab,l)=>l.length?`<div class="fsec"><b>${lab}</b>${tags(l)}</div>`:"";
+  const bits=(isC(id)?[f.y,"Hors catalogue"]:[f.y,f.k?KIND[f.k]:"",RLAB[f.r]]).filter(Boolean).join(" · ");
+  sh.innerHTML=`<header class="top"><div class="in" style="grid-template-columns:1fr auto"><div class="fhead"><div class="pst" style="--h:${hue(id)}">${esc(f.y||"")}</div><div><p>${esc(bits)}</p><h1>${esc(f.t)}</h1><p class="pts">${isC(id)?"Ne rapporte pas de points":"+"+fpts(id)+" pts"}</p></div></div><button type="button" class="back" data-act="fclose" style="align-self:start">Retour</button></div></header><main>
+  <div class="acts" style="margin:4px 0 8px"><button type="button" class="btn s ${st==="seen"?"on":""}" data-act="seen" data-id="${esc(id)}">✓ Vu</button><button type="button" class="btn w ${st==="want"?"on":""}" data-act="want" data-id="${esc(id)}">À voir</button><button type="button" class="btn ${st==="drop"?"pri":""}" data-act="drop" data-id="${esc(id)}">Abandonné</button></div>
+  ${st==="seen"&&S.d[id]?`<p class="note">Vu le ${esc(S.d[id].split("-").reverse().join("/"))}</p>`:""}
+  <h3 style="font-size:22px;margin-top:18px">Synopsis</h3>
+  <p class="syn">${SYN[id]?esc(SYN[id]):`<span class="note">Synopsis à venir dans une prochaine mise à jour.</span>`}</p>
+  ${sec("Réalisation",grp("real"))}${sec("Acteurs avec une quête",grp("act"))}${sec("Studio",grp("stu"))}${sec("Saga",grp("saga"))}
+  <div class="fsec"><b>Quêtes et paliers</b>${qtags(id)}</div></main>`;
+  sh.classList.add("on");
+}
+function renderSheet(){
+  const sh=$("sheet");if(!openQ){sh.classList.remove("on");sh.innerHTML="";return}
+  const q=Q.find(x=>x.id===openQ),i=qinfo(q),desc=q.d||TDESC[q.t];
+  sh.innerHTML=`<header class="top"><div class="in"><div><p>${TY[q.t]}</p><h1>${esc(q.n)}</h1><p>${i.seen}/${i.total} vus · ${nextTier(i)}</p></div><div style="display:grid;gap:8px"><button type="button" class="back" data-act="close">Retour</button><button type="button" class="back fb" data-act="follow" data-id="${q.id}" aria-pressed="${fol(q.id)}" style="${fol(q.id)?"background:var(--gold);color:#1b1416":""}">${STAR(fol(q.id))}${fol(q.id)?"Suivie":"Suivre"}</button></div></div></header><main>`+
+  q.tiers.map((t,k)=>{const ti=i.tiers[k];return`<div class="tier"><i class="med ${ti.cls} ${ti.ok?"on":""}"></i><h3>${ti.name} · ${desc[k]}</h3><span class="n">${ti.done}/${ti.total} · +${ti.bonus}</span></div><div class="bar"><i style="width:${Math.round(ti.done/ti.total*100)}%"></i></div>`+t.map(id=>row(id)).join("")}).join("")+`</main>`;
+  sh.classList.add("on");
+  if(BIO[q.id]){const m=sh.querySelector("main");const p=document.createElement("p");p.className="bio";p.textContent=BIO[q.id];m.prepend(p)}
+}
+function dirKey(id,fallback){const r=(QOF[id]||[]).find(q=>q.t==="real");return r?r.id:fallback}
+function recos(n){
+  const act=Q.map(q=>({q,i:qinfo(q)})).filter(x=>x.i.tiers.some(t=>!t.ok)&&(fol(x.q.id)||x.i.seen>0));
+  if(!act.length)return[];
+  const sc={},why={};
+  for(const x of act){const ti=x.i.tiers.findIndex(t=>!t.ok),t=x.i.tiers[ti];x.t=t;x.need=t.total-t.done;
+    x.pr=t.done/t.total+(fol(x.q.id)?0.6:0)+(x.need<=3?0.4:0)+(ti===0?0.1:0);
+    x.miss=x.q.tiers.slice(0,ti+1).flat().filter(id=>!seen(id)&&S.s[id]!=="drop"&&!S.h.includes(id));
+    for(const id of x.miss){sc[id]=(sc[id]||0)+x.pr;(why[id]=why[id]||[]).push(x)}}
+  act.sort((a,b)=>b.pr-a.pr);
+  for(const x of act){const dir=S.pf&&(S.pf.g||[]).includes("niche")&&!(S.pf.g||[]).includes("classiques")?-1:1;x.miss.sort((a,b)=>sc[b]-sc[a]||dir*(F[a][2]-F[b][2]));const k=x.miss.length?rseed%x.miss.length:0;x.list=x.miss.slice(k).concat(x.miss.slice(0,k))}
+  const picks=[],cnt={},taken=new Set();let last=null,round=0;
+  while(picks.length<n&&round<6){let any=false;
+    for(const x of act){if(picks.length>=n)break;
+      const id=x.list.find(c=>!taken.has(c)&&(cnt[dirKey(c,x.q.id)]||0)<=round&&(cnt[dirKey(c,x.q.id)]||0)<2&&dirKey(c,x.q.id)!==last);
+      if(!id)continue;any=true;const k=dirKey(id,x.q.id);taken.add(id);cnt[k]=(cnt[k]||0)+1;last=k;picks.push({id,x,others:why[id].filter(o=>o!==x)})}
+    if(!any)round++;else round++}
+  return picks;
+}
+function renderPour(){
+  const p=recos(12);
+  if(!p.length)return`<div class="sug">Pour recevoir des suggestions, suis quelques quêtes avec l'étoile ou marque des films comme vus : Cinéquête te proposera ensuite les films qui te rapprochent de tes prochaines médailles.<br><button type="button" class="btn pri" data-act="tab" data-id="quetes">Choisir des quêtes</button> <button type="button" class="btn" data-act="tab" data-id="decouvrir">Tri rapide</button></div>`;
+  return`<p class="note" style="margin:0 0 6px">Les films qui te rapprochent le plus de tes prochaines médailles, choisis parmi tes quêtes suivies et en cours, en variant les réalisateurs.</p>`+
+  p.map(({id,x,others})=>row(id,false,`<span class="why">${esc(x.t.name)} · ${esc(x.q.n)} : plus que ${x.need} film${x.need>1?"s":""}</span>${others.length?`<span class="note">Compte aussi pour ${others.slice(0,2).map(o=>esc(o.q.n)).join(", ")}${others.length>2?"…":""}</span><br>`:""}<button type="button" class="lnk" data-act="hide" data-id="${esc(id)}">Pas intéressé</button>`)).join("")+
+  `<button type="button" class="btn" data-act="reroll" style="margin-top:14px">Autres suggestions</button>`;
+}
+function renderList(){
+  const ids=Object.keys(S.s),cnt=k=>ids.filter(id=>S.s[id]===k).length;
+  $("seg").innerHTML=[["pour","Pour toi"],["want","À voir"],["seen","Vus"],["drop","Abandonnés"]].map(([k,l])=>`<button type="button" class="${seg===k?"on":""}" data-act="seg" data-id="${k}">${l}${k==="pour"?"":" ("+cnt(k)+")"}</button>`).join("");
+  $("q").hidden=seg==="pour";$("addf").hidden=seg==="pour";
+  if(seg==="pour"){$("lst").innerHTML=renderPour();return}
+  const nq=norm($("q").value);let out;
+  out=ids.filter(id=>S.s[id]===seg&&film(id)&&(!nq||norm(film(id).t).includes(nq)));
+  if(seg==="seen")out.sort((a,b)=>(S.d[b]||"").localeCompare(S.d[a]||""));
+  $("lst").innerHTML=out.length?out.map(id=>seg==="drop"?row(id).replace('data-act="want"','data-act="want"'):row(id)).join(""):`<p class="empty">${nq?"Aucun film de cette liste ne correspond. Pour chercher dans tout le catalogue, utilise l'onglet Chercher.":seg==="want"?"Rien à voir pour l'instant : ajoute des films depuis une quête ou la recherche.":seg==="seen"?"Aucun film vu pour l'instant.":"Aucun film abandonné."}</p>`;
+}
+let NF=null;
+function renderSearch(){
+  if(!NF){NF={};for(const id in F)NF[id]=norm(F[id][0])}
+  const raw=$("gs").value.trim(),q=norm(raw),out=$("gres");
+  if(!q){out.innerHTML=`<p class="note">Tape le titre d'un film (les accents et majuscules ne comptent pas) ou le nom d'un réalisateur, d'un acteur ou d'un studio. Pour chaque film, tu vois les quêtes qu'il fait avancer et le palier concerné.</p>`;return}
+  const words=q.split(" ");
+  const ids=[...Object.keys(F),...Object.keys(S.c)],sc=[];
+  for(const id of ids){const t=NF[id]||norm(film(id).t);if(!words.every(w=>t.includes(w)))continue;sc.push([id,t===q?0:t.startsWith(q)?1:t.includes(q)?2:3])}
+  sc.sort((a,b)=>a[1]-b[1]||(film(a[0]).r-film(b[0]).r));
+  const qs=Q.filter(x=>words.every(w=>norm(x.n).includes(w)));
+  let h="";
+  if(qs.length)h+=`<div class="gsh">Quêtes (${qs.length})</div><div class="qtags">${qs.map(x=>`<button type="button" class="qtag" data-act="open" data-id="${x.id}">${fol(x.id)?"★ ":""}${TY[x.t]} · ${esc(x.n)}</button>`).join("")}</div>`;
+  if(sc.length)h+=`<div class="gsh">Films (${sc.length}${sc.length>40?", 40 premiers affichés":""})</div>`+sc.slice(0,40).map(([id])=>row(id,true)).join("");
+  if(!sc.length&&!qs.length)h+=`<div class="miss"><b>« ${esc(raw)} » n'est pas encore dans le catalogue.</b><p class="note">Tu peux l'ajouter à ta liste : il apparaîtra dans tes films, sans points ni quête. Les films les plus ajoutés par les utilisateurs serviront à choisir les prochaines quêtes.</p><button type="button" class="btn pri" data-act="addq">Ajouter « ${esc(raw.slice(0,60))} » à ma liste</button></div>`;
+  out.innerHTML=h+proposeBox();
+}
+function queue(){return Object.keys(F).filter(id=>!S.s[id]&&!S.k.includes(id)).sort((a,b)=>F[a][2]-F[b][2]||F[b][1]-F[a][1])}
+function renderSwipe(){
+  const qq=queue();$("left").textContent=qq.length+" films à trier";
+  if(!qq.length){$("sw").innerHTML=`<p class="empty">Tout le catalogue est trié. Bravo !</p>`;return}
+  const id=qq[0],f=film(id),qs=(QOF[id]||[]).map(q=>q.n).join(" · ");
+  $("sw").innerHTML=`<div class="swipe"><div class="big" style="--h:${hue(id)}">${esc(f.t)}</div><b>${esc(f.t)}</b> (${f.y}) · <button type="button" class="ft" style="display:inline;text-decoration:underline;font-weight:600" data-act="film" data-id="${id}">Voir la fiche</button><div class="tq">${RLAB[f.r]} · +${fpts(id)} pts${qs?"<br>Compte pour : "+esc(qs):""}</div><div class="swb"><button type="button" class="btn s on" data-act="sw-seen" data-id="${id}">Déjà vu</button><button type="button" class="btn w on" data-act="sw-want" data-id="${id}">À voir</button><button type="button" class="btn" data-act="sw-skip" data-id="${id}">Pas vu</button></div></div>`;
+}
+function renderTheme(){const th=S.th||{};const cur=THEMES[th.p]?th.p:"velours",m=th.m||"auto";
+  $("swatches").innerHTML=Object.entries(THEMES).map(([k,t])=>`<button type="button" class="sw ${k===cur?"on":""}" data-act="theme" data-id="${k}" aria-pressed="${k===cur}"><i style="background:linear-gradient(135deg,${t.v} 0 60%,${t.a} 60%)"></i>${t.n}</button>`).join("");
+  $("modeseg").innerHTML=[["auto","Automatique"],["light","Clair"],["dark","Sombre"]].map(([k,l])=>`<button type="button" class="${m===k?"on":""}" data-act="mode" data-id="${k}">${l}</button>`).join("")}
+function renderProfile(){renderTheme();renderAcct();
+  const {p,medals}=score(),L=level(p),ids=Object.keys(S.s);
+  $("stats").innerHTML=[[ids.filter(seen).length,"films vus"],[ids.filter(id=>S.s[id]==="want").length,"à voir"],[medals.length,"médailles"],[S.f.length,"quêtes suivies"]].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
+  $("badges").innerHTML=medals.length?medals.map(m=>`<div class="badge"><i class="med ${m.t.cls} on"></i><span><b>${esc(m.q.n)}</b><br>${m.t.name} · +${m.t.bonus}</span></div>`).join(""):`<p class="note">Aucune médaille pour l'instant : termine un palier de quête pour en gagner.</p>`;
+  $("ladder").innerHTML=TITLES.map(([n,t])=>`<li class="${ltitle(L.l)===t?"on":""}"><span>${t}</span><span>niveau ${n}</span></li>`).join("");
+}
+function render(){renderFilm();renderHeader();renderBell();renderQuests();renderSearch();renderList();renderSwipe();renderProfile();renderSheet();
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+tab));
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab))}
+function go(t){tab=t;openQ=null;openF=null;if(location.hash!=="#"+t)history.replaceState(null,"","#"+t);render();window.scrollTo(0,0)}
+
+document.addEventListener("click",e=>{
+  const tb=e.target.closest("[data-tab]");if(tb){go(tb.dataset.tab);return}
+  const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+  if(a==="film"){openF=id;renderFilm();$("fsheet").scrollTop=0;return}
+  if(a==="fclose"){openF=null;renderFilm();return}
+  if(a==="drop"){setStatus(id,"drop");return}
+  if(a==="seen")setStatus(id,"seen");
+  else if(a==="want")setStatus(id,"want");
+  else if(a==="sw-seen")setStatus(id,"seen",true);
+  else if(a==="sw-want")setStatus(id,"want",true);
+  else if(a==="sw-skip"){undo={id,prev:S.s[id],prevSkip:S.k.slice()};S.k.push(id);save();render();toast("Pas encore vu",true)}
+  else if(a==="fil"){fil=id;renderQuests()}
+  else if(a==="seg"){seg=id;renderList()}
+  else if(a==="open"){openF=null;renderFilm();openQ=id;renderSheet();$("sheet").scrollTop=0}
+  else if(a==="close"){openQ=null;renderSheet()}
+  else if(a==="tab")go(id);
+  else if(a==="news")openNews();
+  else if(a==="logout"){if(sb)sb.auth.signOut()}
+  else if(a==="login"){showAuth();setAmode("in")}
+  else if(a==="delacct")$("delm").classList.add("on");
+  else if(a==="delno")$("delm").classList.remove("on");
+  else if(a==="delyes"){(async()=>{try{const {error}=await sb.rpc("supprimer_mon_compte");if(error)throw error;$("delm").classList.remove("on");await sb.auth.signOut();toast("Ton compte et tes données ont été supprimés")}catch(e){toast("La suppression a échoué, réessaie plus tard")}})()}
+  else if(a==="pfopen")openPf();
+  else if(a==="pfskip")closePf(false);
+  else if(a==="pfg"||a==="pfr"||a==="pfp"){const key={pfg:"g",pfr:"r",pfp:"p"}[a],arr=pfD[key];const i=arr.indexOf(id);if(i<0)arr.push(id);else arr.splice(i,1);
+    if(a==="pfp"){b.classList.toggle("on");b.setAttribute("aria-pressed",i<0)}else renderPf();delete pfD.sel}
+  else if(a==="theme"){S.th=Object.assign({},S.th,{p:id});applyTheme(S.th);save();renderTheme()}
+  else if(a==="mode"){S.th=Object.assign({},S.th,{m:id});applyTheme(S.th);save();renderTheme()}
+  else if(a==="reroll"){rseed++;renderList()}
+  else if(a==="hide"){S.h.push(id);save();renderList();toast("Ce film ne te sera plus suggéré")}
+  else if(a==="onboard")openOb();
+  else if(a==="obclose")closeOb();
+  else if(a==="obgo"){closeOb();if(S.pf)go(id)}
+  else if(a==="rank")loadRank();
+  else if(a==="propose"){$("pmsg").textContent="";$("propp").classList.add("on");setTimeout(()=>$("pna").focus(),50)}
+  else if(a==="pclose"){$("newsp").classList.remove("on");$("propp").classList.remove("on")}
+  else if(a==="qmode"){qmode=id;renderQuests()}
+  else if(a==="follow"){const q=Q.find(x=>x.id===id);if(fol(id)){S.f=S.f.filter(x=>x!==id);toast("Tu ne suis plus : "+q.n)}else{S.f.push(id);toast("Quête suivie : "+q.n)}save();render()}
+  else if(a==="addq"){const t=$("gs").value.trim();if(t)addCustom(t,"")}
+  else if(a==="reset")$("modal").classList.add("on");
+  else if(a==="reset-no")$("modal").classList.remove("on");
+  else if(a==="reset-yes"){S=blank();qmode=null;applyTheme(null);$("modal").classList.remove("on");save();render();toast("Tout a été réinitialisé")}
+});
+$("q").addEventListener("input",renderList);
+$("obprev").onclick=()=>obGo(obi-1);$("obnext").onclick=()=>{if(obi===OBN-1)closeOb();else obGo(obi+1)};
+$("obs").addEventListener("scroll",()=>{const sc=$("obs"),i=Math.round(sc.scrollLeft/Math.max(1,sc.clientWidth));if(i!==obi){obi=i;obUI()}},{passive:true});
+$("obp").addEventListener("keydown",e=>{if(e.key==="ArrowRight")obGo(obi+1);if(e.key==="ArrowLeft")obGo(obi-1)});
+$("pfprev").onclick=()=>{pfStep=Math.max(0,pfStep-1);renderPf()};
+$("pfnext").onclick=()=>{if(pfStep===3)pfFinish();else{pfStep++;renderPf()}};
+for(const pid of ["newsp","propp"])$(pid).addEventListener("click",e=>{if(e.target.id===pid)$(pid).classList.remove("on")});
+$("propf").addEventListener("submit",async e=>{e.preventDefault();const n=$("pna").value.trim();if(!n)return;
+  const item={type:$("pty").value,name:n.slice(0,80),note:$("pco").value.trim().slice(0,500),date:today()};
+  const btn=$("propf").querySelector("[type=submit]");btn.disabled=true;$("pmsg").textContent="Envoi…";
+  try{await sendProposal(item);$("pna").value="";$("pco").value="";$("propp").classList.remove("on");toast("Merci ! Ta proposition a bien été envoyée.")}
+  catch(err){$("pmsg").textContent=err&&err.message==="guest"?"Connecte-toi pour envoyer une proposition.":"L'envoi n'a pas fonctionné. Vérifie ta connexion et réessaie."}
+  btn.disabled=false});$("gs").addEventListener("input",renderSearch);
+$("addf").addEventListener("submit",e=>{e.preventDefault();const t=$("at").value.trim();if(!t)return;const y=parseInt($("ay").value,10);
+  $("at").value="";$("ay").value="";seg="want";addCustom(t,y>1880&&y<2100?y:"")});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if($("obp").classList.contains("on")){closeOb();return}if($("pfp").classList.contains("on")){closePf(false);return}if($("newsp").classList.contains("on")||$("propp").classList.contains("on")){$("newsp").classList.remove("on");$("propp").classList.remove("on");return}if(openF){openF=null;renderFilm()}else if(openQ){openQ=null;renderSheet()}});
+const fromHash=()=>{const h=location.hash.slice(1);tab=["quetes","chercher","liste","decouvrir","profil"].includes(h)?h:"quetes";openQ=null;render()};
+window.addEventListener("hashchange",fromHash);fromHash();
+}
+</script>
+</body>
+</html>
