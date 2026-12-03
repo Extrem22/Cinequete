@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Cinéquête : ta watchlist de films et des quêtes pour enrichir ta culture cinéma.">
 <meta name="theme-color" content="#8f1126">
+<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
+<script defer src="/_vercel/insights/script.js"></script>
 <title>Cinéquête</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://mbpkwoupfrejefhbktgy.supabase.co">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&display=swap" rel="stylesheet">
@@ -182,6 +184,8 @@ textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;pa
 .brow .bar{grid-column:1/-1;height:6px}
 .brow small{grid-column:1/-1;color:var(--mut);font-size:13px}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-size:14px;font-weight:600;display:none;gap:12px;align-items:center;z-index:20;width:max-content;max-width:calc(100vw - 32px);box-shadow:0 10px 24px rgba(0,0,0,.3)}
+.toast{pointer-events:none}.toast button{pointer-events:auto}
+.toast.top{bottom:auto;top:calc(env(safe-area-inset-top) + 12px)}
 .toast.on{display:flex}
 .toast button{background:none;border:0;color:var(--gold);font-weight:700;min-height:36px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;z-index:30;padding:16px}
@@ -670,7 +674,7 @@ function setStatus(id,st,skipToggle){
   else msg="Retiré de ta liste";
   undo={id,prev,prevSkip};toast(msg,true);save();render();
 }
-function toast(m,u){$("tmsg").textContent=m;$("tundo").style.display=u?"":"none";$("toast").classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").classList.remove("on"),3500)}
+function toast(m,u){$("tmsg").textContent=m;$("tundo").style.display=u?"":"none";$("toast").classList.toggle("top",tab==="decouvrir");$("toast").classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").classList.remove("on"),tab==="decouvrir"?2500:3500)}
 $("tundo").onclick=()=>{if(!undo)return;if(undo.prev)S.s[undo.id]=undo.prev;else delete S.s[undo.id];S.k=undo.prevSkip;undo=null;$("toast").classList.remove("on");save();render()};
 
 // ---------- Rendu ----------
