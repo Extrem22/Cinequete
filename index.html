@@ -177,6 +177,10 @@ textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;pa
 .amsg{font-size:14px;min-height:1.2em;margin:0}
 .amsg.err{color:#c0392b}
 .acct{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 22px;display:grid;gap:8px}
+.admh{font-size:22px;margin:24px 0 6px}
+.brow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.brow .bar{grid-column:1/-1;height:6px}
+.brow small{grid-column:1/-1;color:var(--mut);font-size:13px}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-size:14px;font-weight:600;display:none;gap:12px;align-items:center;z-index:20;width:max-content;max-width:calc(100vw - 32px);box-shadow:0 10px 24px rgba(0,0,0,.3)}
 .toast.on{display:flex}
 .toast button{background:none;border:0;color:var(--gold);font-weight:700;min-height:36px}
@@ -239,7 +243,7 @@ textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;pa
     <h3 style="font-size:22px;margin:22px 0 10px">Titres</h3>
     <ul class="ladder" id="ladder"></ul>
     <p class="note">Points par film selon sa notoriété : populaire 5, connu 10, peu connu 20, rare 35, introuvable 60. Bonus de médaille : Bronze +25 %, Argent +50 %, Or +100 % des points des films du palier. Les niveaux sont illimités.</p>
-    <div id="rankbox" hidden style="margin-bottom:22px"><h3 style="font-size:22px;margin:0 0 6px">Films les plus ajoutés hors catalogue</h3><p class="note" style="margin:0 0 10px">Visible seulement par les administrateurs. Nombre d'utilisateurs ayant ajouté chaque film à leur liste.</p><div id="rankl"></div><button type="button" class="btn" data-act="rank">Actualiser</button></div>
+    <div id="rankbox" hidden class="acct"><b>Administration</b><span class="note">Réservé aux administrateurs : inscrits, activité, propositions de quêtes et films demandés.</span><div><button type="button" class="btn pri" data-act="admin">Ouvrir le tableau de bord</button></div></div>
     <p class="note" id="sync">Sauvegarde : connexion…</p>
     <button class="btn" data-act="reset" type="button">Tout réinitialiser</button>
   </section>
@@ -247,6 +251,15 @@ textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;pa
 
 <div class="sheet" id="sheet"></div>
 <div class="sheet" id="fsheet" style="z-index:12"></div>
+<div class="sheet" id="adm" style="z-index:13"><header class="top"><div class="in" style="grid-template-columns:1fr auto"><div><p>Administration</p><h1>Tableau de bord</h1><p id="admat"></p></div><div style="display:grid;gap:8px;align-self:start"><button type="button" class="back" data-act="admclose">Retour</button><button type="button" class="back" data-act="admrefresh">Actualiser</button></div></div></header><main>
+<div class="stats" id="admstats" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))"></div>
+<h3 class="admh">Propositions de quêtes</h3><p class="note" id="admpropsn"></p><div id="admprops"></div>
+<h3 class="admh">Films les plus ajoutés hors catalogue</h3><p class="note">Nombre d'utilisateurs différents ayant ajouté chaque film.</p><div id="rankl"></div>
+<h3 class="admh">Quêtes les plus suivies</h3><div id="admquests"></div>
+<h3 class="admh">Films les plus vus</h3><div id="admfilms"></div>
+<h3 class="admh">Objectifs des profils cinéphiles</h3><div id="admgoals"></div>
+<p class="note" style="margin-top:24px">Chiffres globaux uniquement : aucun e-mail ni nom n'est affiché. Le détail des comptes reste dans Supabase.</p>
+</main></div>
 
 <nav class="tabs" id="tabs">
   <button data-tab="quetes" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>Quêtes</button>
@@ -623,7 +636,7 @@ async function loadRemote(){
   setSync("Sauvegarde : synchronisée avec ton compte.");
   if(Object.keys(S.c).length)syncAdds();
   try{const r=await sb.rpc("is_admin");isAdm=!!r.data}catch(e){isAdm=false}
-  $("rankbox").hidden=!isAdm;if(isAdm)loadRank()}
+  $("rankbox").hidden=!isAdm}
 async function afterLogin(){
   if(sess){await loadRemote()}else setSync("Sauvegarde : sur cet appareil uniquement (mode sans compte).");
   render();if(!booted){booted=true;if(!S.ob)openOb();else if(!S.pf)openPf()}}
@@ -759,6 +772,20 @@ function addCustom(t,y){t=String(t).trim().slice(0,120);const k=norm(t);
 async function syncAdds(){if(!sb||!sess)return;const seen=new Set(),rows=[];
   for(const c of Object.values(S.c)){const k=norm(c.t);if(!k||seen.has(k))continue;seen.add(k);rows.push({user_id:sess.user.id,title_norm:k.slice(0,160),title:String(c.t).slice(0,120),year:String(c.y||"").slice(0,4)})}
   if(rows.length)try{await sb.from("ajouts").upsert(rows,{onConflict:"user_id,title_norm",ignoreDuplicates:true})}catch(e){}}
+const bars=(list,lab)=>{if(!list||!list.length)return`<p class="note">Pas encore de données.</p>`;const mx=Math.max(...list.map(x=>x.nb));
+  return list.map(x=>`<div class="brow"><span>${lab(x)}</span><b>${x.nb}</b><span class="bar"><i style="width:${Math.round(x.nb/mx*100)}%"></i></span>${x.extra||""}</div>`).join("")};
+const GOALL=Object.fromEntries(GOALS.map(g=>[g[0],g[1]]));
+async function loadDash(){if(!sb||!sess||!isAdm)return;$("admstats").innerHTML=`<p class="note">Chargement…</p>`;
+  try{const {data:d,error}=await sb.rpc("tableau_de_bord");if(error)throw error;
+    const now=new Date();$("admat").textContent="Mis à jour à "+String(now.getHours()).padStart(2,"0")+"h"+String(now.getMinutes()).padStart(2,"0");
+    $("admstats").innerHTML=[[d.inscrits,"inscrits"],[d.inscrits_7j,"nouveaux sur 7 jours"],[d.confirmes,"e-mails confirmés"],[d.actifs_7j,"actifs sur 7 jours"],[d.actifs_30j,"actifs sur 30 jours"],[d.films_vus_moy,"films vus en moyenne"],[d.propositions_total,"propositions reçues"]].map(([n,l])=>`<div class="stat"><b>${esc(Number(n).toLocaleString("fr-FR"))}</b><span>${l}</span></div>`).join("");
+    const pr=d.propositions||[];$("admpropsn").textContent=pr.length?"Regroupées par nom, classées par nombre de personnes différentes.":"";
+    $("admprops").innerHTML=pr.length?bars(pr.map(x=>Object.assign({},x,{extra:(x.notes||[]).length?`<small>${x.notes.map(n=>"« "+esc(n)+" »").join("<br>")}</small>`:""})),x=>`${esc(x.nom)} <span class="note">· ${esc(x.type)} · ${new Date(x.derniere).toLocaleDateString("fr-FR")}</span>`):`<p class="note">Aucune proposition pour l'instant.</p>`;
+    $("admquests").innerHTML=bars((d.quetes_suivies||[]).filter(x=>Q.some(q=>q.id===x.id)),x=>esc(Q.find(q=>q.id===x.id).n));
+    $("admfilms").innerHTML=bars((d.films_vus||[]).filter(x=>F[x.id]).slice(0,20),x=>`${esc(F[x.id][0])} <span class="note">(${F[x.id][1]})</span>`);
+    $("admgoals").innerHTML=bars(d.objectifs||[],x=>esc(GOALL[x.id]||x.id));
+  }catch(e){$("admstats").innerHTML=`<p class="note">Impossible de charger le tableau de bord. As-tu bien exécuté le script tableau-de-bord.sql dans Supabase ?</p>`}
+  loadRank()}
 async function loadRank(){if(!sb||!sess||!isAdm)return;$("rankl").innerHTML=`<p class="note">Chargement…</p>`;
   try{const {data,error}=await sb.rpc("classement_ajouts");if(error)throw error;rank=data||[];const tot=rank.length?rank[0].total_contributeurs:0;
     $("rankl").innerHTML=rank.length?`<ol class="ladder" style="list-style:none">${rank.map((r,i)=>`<li><span>${i+1}. ${esc(r.titre)}${r.annee?" ("+esc(r.annee)+")":""}</span><span>${r.utilisateurs} utilisateur${r.utilisateurs>1?"s":""}</span></li>`).join("")}</ol><p class="note">${tot} utilisateur${tot>1?"s ont":" a"} ajouté au moins un film hors catalogue.</p>`:`<p class="note">Aucun film hors catalogue ajouté pour l'instant.</p>`}
@@ -879,6 +906,9 @@ document.addEventListener("click",e=>{
   else if(a==="close"){openQ=null;renderSheet()}
   else if(a==="tab")go(id);
   else if(a==="news")openNews();
+  else if(a==="admin"){$("adm").classList.add("on");$("adm").scrollTop=0;loadDash()}
+  else if(a==="admclose")$("adm").classList.remove("on");
+  else if(a==="admrefresh")loadDash();
   else if(a==="logout"){if(sb)sb.auth.signOut()}
   else if(a==="login"){showAuth();setAmode("in")}
   else if(a==="delacct")$("delm").classList.add("on");
